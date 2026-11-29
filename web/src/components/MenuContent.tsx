@@ -31,6 +31,14 @@ const secondaryListItems = [
 export default function MenuContent() {
   const location = useLocation();
   const navigate = useNavigate();
+  const repoName = localStorage.getItem("current_repo");
+
+  const getPath = (path: string) =>
+    path === "/game" || path === "/launcher" || path === "/plugins"
+      ? repoName
+        ? `/${encodeURIComponent(repoName)}${path}`
+        : "/dashboard"
+      : path;
 
   const isSelected = (path: string) =>
     path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
@@ -40,7 +48,7 @@ export default function MenuContent() {
       <List dense>
         {mainListItems.map((item) => (
           <ListItem key={item.path} disablePadding sx={{ display: "block" }}>
-            <ListItemButton selected={isSelected(item.path)} onClick={() => navigate(item.path)}>
+            <ListItemButton selected={isSelected(getPath(item.path))} onClick={() => navigate(getPath(item.path))}>
               <ListItemIcon>{item.icon}</ListItemIcon>
               <ListItemText primary={item.text} />
             </ListItemButton>

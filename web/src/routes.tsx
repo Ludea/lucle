@@ -51,6 +51,15 @@ const routes = (isInstalled: boolean) => [
               { path: "pluginmanagement", element: <PluginManager /> },
             ],
           },
+          {
+            path: "/:repo",
+            element: <Dashboard />,
+            children: [
+              { path: "game", element: <Game /> },
+              { path: "launcher", element: <Launcher /> },
+              { path: "plugins", element: <PluginStore /> },
+            ],
+          },
         ],
       },
     ],
