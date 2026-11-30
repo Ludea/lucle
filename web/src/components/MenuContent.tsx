@@ -31,7 +31,7 @@ const secondaryListItems = [
 export default function MenuContent() {
   const location = useLocation();
   const navigate = useNavigate();
-  const repoName = localStorage.getItem("current_repo");
+  const repoName = JSON.parse(localStorage.getItem("current_repo") || "null")?.repo_name || "null";
 
   const getPath = (path: string) =>
     path === "/game" || path === "/launcher" || path === "/plugins"
