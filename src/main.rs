@@ -17,6 +17,7 @@ mod utils;
 
 pub enum DbType {
     Mysql,
+    Mariadb,
     Postgresql,
     Sqlite,
     Surrealdb,
@@ -82,6 +83,35 @@ async fn main() {
                     DbType::NoDatabase
                 }
             }
+            "mariadb" => {
+                let url = utils::get_config_key("database", "url").unwrap_or_else(|| {
+                    tracing::error!("You have to set url key");
+                    String::new()
+                });
+                let port = utils::get_config_key("database", "port").unwrap_or_else(|| {
+                    tracing::error!("You have to set port key");
+                    String::new()
+                });
+                let name = utils::get_config_key("database", "name").unwrap_or_else(|| {
+                    tracing::error!("You have to set name key");
+                    String::new()
+                });
+                let user = utils::get_config_key("database", "user").unwrap_or_else(|| {
+                    tracing::error!("You have to set user key");
+                    String::new()
+                });
+                let password = utils::get_config_key("database", "password").unwrap_or_else(|| {
+                    tracing::error!("You have to set password key");
+                    String::new()
+                });
+                diesel::set_pool(&format!("mariadb://{user}:{password}@{url}:{port}/{name}"));
+                if diesel::get_pool().is_some() {
+                    DbType::Mariadb
+                } else {
+                    tracing::error!("Unable to get pool connection");
+                    DbType::NoDatabase
+                }
+            }
             "postgresql" => {
                 let url = utils::get_config_key("database", "url").unwrap_or_else(|| {
                     tracing::error!("You have to set url key");
@@ -127,6 +157,20 @@ async fn main() {
             "surrealdb" => DbType::Surrealdb,
             _ => DbType::NoDatabase,
         };
+    }
+
+    let migration_backend = match &database {
+        DbType::Mysql => Some(diesel::Backend::Mysql),
+        DbType::Mariadb => Some(diesel::Backend::Mariadb),
+        DbType::Postgresql => Some(diesel::Backend::Pg),
+        DbType::Sqlite => Some(diesel::Backend::Sqlite),
+        DbType::Surrealdb | DbType::NoDatabase => None,
+    };
+    if let Some(backend) = migration_backend {
+        if let Err(err) = diesel::run_migrations(backend).await {
+            tracing::error!("Unable to run database migrations: {err}");
+            return;
+        }
     }
 
     let addr = SocketAddr::from(([0, 0, 0, 0], 8112));

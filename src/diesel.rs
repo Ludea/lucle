@@ -128,7 +128,7 @@ pub async fn create_database(database_url: &str) -> Result<(), crate::errors::Er
 
             set_pool(database_url);
             if let Some(pool) = get_pool() {
-                run_migrations(&pool, POSTGRES_MIGRATIONS).await?;
+                run_pending_migrations(&pool, POSTGRES_MIGRATIONS).await?;
             } else {
                 return Err(crate::errors::Error::GetPool);
             }
@@ -147,7 +147,7 @@ pub async fn create_database(database_url: &str) -> Result<(), crate::errors::Er
 
             set_pool(database_url);
             if let Some(pool) = get_pool() {
-                run_migrations(&pool, SQLITE_MIGRATIONS).await?;
+                run_pending_migrations(&pool, SQLITE_MIGRATIONS).await?;
             } else {
                 return Err(crate::errors::Error::GetPool);
             }
@@ -177,7 +177,7 @@ pub async fn create_database(database_url: &str) -> Result<(), crate::errors::Er
 
             set_pool(database_url);
             if let Some(pool) = get_pool() {
-                run_migrations(&pool, MYSQL_MIGRATIONS).await?;
+                run_pending_migrations(&pool, MYSQL_MIGRATIONS).await?;
             } else {
                 return Err(crate::errors::Error::GetPool);
             }
@@ -206,7 +206,7 @@ pub async fn create_database(database_url: &str) -> Result<(), crate::errors::Er
 
             set_pool(database_url);
             if let Some(pool) = get_pool() {
-                run_migrations(&pool, MYSQL_MIGRATIONS).await?;
+                run_pending_migrations(&pool, MYSQL_MIGRATIONS).await?;
             } else {
                 return Err(crate::errors::Error::GetPool);
             }
@@ -215,7 +215,17 @@ pub async fn create_database(database_url: &str) -> Result<(), crate::errors::Er
     Ok(())
 }
 
-async fn run_migrations(
+pub async fn run_migrations(backend: Backend) -> Result<(), crate::errors::Error> {
+    let pool = get_pool().ok_or(crate::errors::Error::GetPool)?;
+    let migrations = match backend {
+        Backend::Pg => POSTGRES_MIGRATIONS,
+        Backend::Sqlite => SQLITE_MIGRATIONS,
+        Backend::Mysql | Backend::Mariadb => MYSQL_MIGRATIONS,
+    };
+    run_pending_migrations(&pool, migrations).await
+}
+
+async fn run_pending_migrations(
     pool: &DbPool,
     migrations: EmbeddedMigrations,
 ) -> Result<(), crate::errors::Error> {
