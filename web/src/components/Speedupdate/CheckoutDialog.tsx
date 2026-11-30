@@ -37,7 +37,6 @@ type PriceModel =
   | { type: "subscription"; monthly: number; yearly: number; currency: string };
 
 export interface CheckoutPlugin {
-  id: string;
   name: string;
   description: string;
   author: string;
@@ -417,7 +416,7 @@ function StepPayment({
     callWasmPlugin(
       client,
       create(WasmPluginRequestSchema, {
-        pluginName: plugin.id,
+        pluginName: plugin.name,
         function: "payment",
         argsJson: JSON.stringify([
           {
@@ -677,12 +676,12 @@ export default function CheckoutDialog({ open, plugin, onClose, onSuccess }: Pro
       setStep("plan");
       setCycle("monthly");
     }
-  }, [open, plugin?.id]);
+  }, [open, plugin?.name]);
 
   if (!plugin) return null;
 
   function handleClose() {
-    if (step === "success") onSuccess(plugin!.id);
+    if (step === "success") onSuccess(plugin!.name);
     onClose();
   }
 

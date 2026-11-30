@@ -49,7 +49,6 @@ type PriceModel =
   | { type: "subscription"; monthly: number; yearly: number; currency: string };
 
 interface StorePlugin {
-  id: string;
   name: string;
   icon: string;
   author: string;
@@ -68,11 +67,6 @@ interface StorePlugin {
   purchased: boolean;
 }
 
-// ─── Proto → StorePlugin ──────────────────────────────────────────────────────
-// price is not stored in the DB (it comes from the payment system),
-// so we derive it from price_type with zero amounts — adapt when you have
-// a price field in the table.
-
 function protoToStore(p: ProtoPlugin): StorePlugin {
   const price: PriceModel =
     p.priceType === "paid"
@@ -82,7 +76,6 @@ function protoToStore(p: ProtoPlugin): StorePlugin {
         : { type: "free" };
 
   return {
-    id: p.id,
     name: p.name,
     icon: p.icon,
     author: p.author,
@@ -172,8 +165,8 @@ function ActionButton({
   onBuy,
 }: {
   plugin: StorePlugin;
-  onToggle: (id: string) => void;
-  onBuy: (id: string) => void;
+  onToggle: (name: string) => void;
+  onBuy: (name: string) => void;
 }) {
   if (plugin.installed) {
     return (
@@ -182,7 +175,7 @@ function ActionButton({
         variant="outlined"
         color="error"
         startIcon={<DownloadDoneIcon />}
-        onClick={() => onToggle(plugin.id)}
+        onClick={() => onToggle(plugin.name)}
         sx={{ minWidth: 100, fontSize: "0.72rem" }}
       >
         Uninstall
@@ -203,7 +196,7 @@ function ActionButton({
         variant="contained"
         color="warning"
         startIcon={<ShoppingCartIcon />}
-        onClick={() => onBuy(plugin.id)}
+        onClick={() => onBuy(plugin.name)}
         sx={{ minWidth: 100, fontSize: "0.72rem" }}
       >
         {plugin.priceType}
@@ -216,7 +209,7 @@ function ActionButton({
       variant="contained"
       color="primary"
       startIcon={<DownloadIcon />}
-      onClick={() => onToggle(plugin.id)}
+      onClick={() => onToggle(plugin.name)}
       sx={{ minWidth: 100, fontSize: "0.72rem" }}
     >
       Install
@@ -230,8 +223,8 @@ function PluginCard({
   onBuy,
 }: {
   plugin: StorePlugin;
-  onToggle: (id: string) => void;
-  onBuy: (id: string) => void;
+  onToggle: (name: string) => void;
+  onBuy: (name: string) => void;
 }) {
   const locked = !canInstall(plugin) && !plugin.installed;
 
@@ -453,22 +446,21 @@ export default function PluginStore() {
 
   const installedCount = plugins.filter((p) => p.installed).length;
 
-  function handleToggle(id: string) {
-    const plugin = plugins.find((p) => p.id === id);
+  function handleToggle(name: string) {
+    const plugin = plugins.find((p) => p.name === name);
     if (!plugin) return;
 
     if (plugin.installed) {
-      removePlugin(client, id)
+      removePlugin(client, name)
         .then(() =>
-          setPlugins((prev) => prev.map((p) => (p.id !== id ? p : { ...p, installed: false }))),
+          setPlugins((prev) => prev.map((p) => (p.name !== name ? p : { ...p, installed: false }))),
         )
         .catch((e: Error) => setError(e.message));
     } else {
-      setPlugins((prev) => prev.map((p) => (p.id !== id ? p : { ...p, installing: true })));
+      setPlugins((prev) => prev.map((p) => (p.name !== name ? p : { ...p, installing: true })));
       installPlugin(
         client,
         create(InstallPluginRequestSchema, {
-          id: plugin.id,
           name: plugin.name,
           icon: plugin.icon,
           author: plugin.author,
@@ -485,24 +477,26 @@ export default function PluginStore() {
         .then((proto) =>
           setPlugins((prev) =>
             prev.map((p) =>
-              p.id !== id ? p : { ...protoToStore(proto), installed: true, installing: false },
+              p.name !== name ? p : { ...protoToStore(proto), installed: true, installing: false },
             ),
           ),
         )
         .catch((e: Error) => {
-          setPlugins((prev) => prev.map((p) => (p.id !== id ? p : { ...p, installing: false })));
+          setPlugins((prev) =>
+            prev.map((p) => (p.name !== name ? p : { ...p, installing: false })),
+          );
           setError(e.message);
         });
     }
   }
 
-  function handleBuy(id: string) {
-    const plugin = plugins.find((p) => p.id === id);
+  function handleBuy(name: string) {
+    const plugin = plugins.find((p) => p.name === name);
     if (plugin) setCheckoutPlugin(plugin);
   }
 
-  function handleCheckoutSuccess(id: string) {
-    setPlugins((prev) => prev.map((p) => (p.id !== id ? p : { ...p, purchased: true })));
+  function handleCheckoutSuccess(name: string) {
+    setPlugins((prev) => prev.map((p) => (p.name !== name ? p : { ...p, purchased: true })));
     setCheckoutPlugin(null);
   }
 
@@ -594,7 +588,7 @@ export default function PluginStore() {
       ) : (
         <Grid container spacing={2}>
           {filtered.map((plugin) => (
-            <Grid key={plugin.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+            <Grid key={plugin.name} size={{ xs: 12, sm: 6, lg: 4 }}>
               <PluginCard plugin={plugin} onToggle={handleToggle} onBuy={handleBuy} />
             </Grid>
           ))}

@@ -49,7 +49,6 @@ import DownloadIcon from "@mui/icons-material/Download";
 type Category = "ui" | "backend" | "auth" | "devtools" | "gaming" | "theme";
 
 interface InstalledPlugin {
-  id: string;
   name: string;
   icon: string;
   author: string;
@@ -67,7 +66,6 @@ interface InstalledPlugin {
 
 function protoToPlugin(p: ProtoPlugin): InstalledPlugin {
   return {
-    id: p.id,
     name: p.name,
     icon: p.icon,
     author: p.author,
@@ -106,7 +104,6 @@ const CATEGORIES: Category[] = ["ui", "backend", "auth", "devtools", "gaming", "
 const PRICE_TYPES = ["free", "paid", "subscription"];
 
 interface PluginForm {
-  id: string;
   name: string;
   icon: string;
   author: string;
@@ -121,7 +118,6 @@ interface PluginForm {
 }
 
 const EMPTY_FORM: PluginForm = {
-  id: "",
   name: "",
   icon: "",
   author: "",
@@ -174,15 +170,10 @@ function AddPluginDialog({
     }
     setFile(picked);
     setError(null);
-    // Pre-fill id from filename if empty
-    if (picked && !form.id) {
-      set("id", picked.name.replace(/\.wasm$/, ""));
-    }
   }
 
   function validate(): string | null {
     if (!file) return "Please select a .wasm file";
-    if (!form.id.trim()) return "ID is required";
     if (!form.name.trim()) return "Name is required";
     if (!form.version.trim()) return "Version is required";
     if (!form.author.trim()) return "Author is required";
@@ -202,7 +193,6 @@ function AddPluginDialog({
     installPlugin(
       client,
       create(InstallPluginRequestSchema, {
-        id: form.id.trim(),
         name: form.name.trim(),
         icon: form.icon.trim() || "🔌",
         author: form.author.trim(),
@@ -262,15 +252,6 @@ function AddPluginDialog({
             <input type="file" accept=".wasm" hidden onChange={handleFile} />
           </Button>
           <Stack direction="row" spacing={2}>
-            <TextField
-              label="ID"
-              size="small"
-              fullWidth
-              required
-              value={form.id}
-              onChange={(e) => set("id", e.target.value)}
-              placeholder="my-plugin"
-            />
             <TextField
               label="Icon (emoji)"
               size="small"
@@ -380,7 +361,7 @@ function UninstallDialog({
   onClose,
 }: {
   plugin: InstalledPlugin | null;
-  onConfirm: (id: string) => Promise<void>;
+  onConfirm: (name: string) => Promise<void>;
   onClose: () => void;
 }) {
   const [loading, setLoading] = useState(false);
@@ -391,7 +372,7 @@ function UninstallDialog({
   function handleConfirm() {
     setLoading(true);
     setError(null);
-    onConfirm(plugin!.id)
+    onConfirm(plugin!.name)
       .then(() => onClose())
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
@@ -480,10 +461,10 @@ export default function PluginManager() {
   }, [lucleClient]);
 
   const handleToggle = useCallback(
-    (id: string) => {
-      togglePlugin(lucleClient, id)
+    (name: string) => {
+      togglePlugin(lucleClient, name)
         .then((updated) =>
-          setPlugins((prev) => prev.map((p) => (p.id === id ? protoToPlugin(updated) : p))),
+          setPlugins((prev) => prev.map((p) => (p.name === name ? protoToPlugin(updated) : p))),
         )
         .catch((e: Error) => setError(e.message));
     },
@@ -491,9 +472,9 @@ export default function PluginManager() {
   );
 
   const handleUninstall = useCallback(
-    (id: string) => {
-      return removePlugin(lucleClient, id).then(() =>
-        setPlugins((prev) => prev.filter((p) => p.id !== id)),
+    (name: string) => {
+      return removePlugin(lucleClient, name).then(() =>
+        setPlugins((prev) => prev.filter((p) => p.name !== name)),
       );
     },
     [lucleClient],
@@ -624,7 +605,7 @@ export default function PluginManager() {
           <Switch
             size="small"
             checked={params.row.enabled}
-            onChange={() => handleToggle(params.row.id)}
+            onChange={() => handleToggle(params.row.name)}
             color="success"
           />
           <Stack direction="row" spacing={0.4} sx={{ alignItems: "center" }}>
@@ -704,6 +685,7 @@ export default function PluginManager() {
       >
         <DataGrid
           rows={plugins}
+          getRowId={(row) => row.name}
           columns={columns}
           rowHeight={56}
           autoHeight

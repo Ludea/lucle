@@ -71,12 +71,12 @@ export async function installPlugin(
   return client.install_plugin(req);
 }
 
-export async function togglePlugin(client: any, id: string): Promise<InstalledPlugin> {
-  return client.toggle_plugin({ id });
+export async function togglePlugin(client: any, name: string): Promise<InstalledPlugin> {
+  return client.toggle_plugin({ name });
 }
 
-export async function removePlugin(client: any, id: string): Promise<void> {
-  client.remove_plugin({ id });
+export async function removePlugin(client: any, name: string): Promise<void> {
+  return client.remove_plugin({ name });
 }
 
 export async function callWasmPlugin(
