@@ -381,7 +381,7 @@ impl Lucle for LucleApi {
         let new_plugin = request.into_inner().into();
         match plugin_db::install_plugin(new_plugin).await {
             Ok(plugin) => {
-                tracing::info!("Plugin {} installed", plugin.id);
+                tracing::info!("Plugin {} installed", plugin.name);
                 let reply = plugin.into();
                 Ok(Response::new(reply))
             }
@@ -396,10 +396,14 @@ impl Lucle for LucleApi {
         &self,
         request: Request<TogglePluginRequest>,
     ) -> Result<Response<InstalledPlugin>, Status> {
-        let id = request.into_inner().id;
-        match plugin_db::toggle_plugin(&id).await {
+        let name = request.into_inner().name;
+        match plugin_db::toggle_plugin(&name).await {
             Ok(plugin) => {
-                tracing::info!("Plugin {} toggled (enabled={})", plugin.id, plugin.enabled);
+                tracing::info!(
+                    "Plugin {} toggled (enabled={})",
+                    plugin.name,
+                    plugin.enabled
+                );
                 let reply = plugin.into();
                 Ok(Response::new(reply))
             }
@@ -414,10 +418,10 @@ impl Lucle for LucleApi {
         &self,
         request: Request<RemovePluginRequest>,
     ) -> Result<Response<Empty>, Status> {
-        let id = request.into_inner().id;
-        match plugin_db::remove_plugin(&id).await {
+        let name = request.into_inner().name;
+        match plugin_db::remove_plugin(&name).await {
             Ok(()) => {
-                tracing::info!("Plugin {} removed", id);
+                tracing::info!("Plugin {} removed", name);
                 let reply = luclerpc::Empty {};
                 Ok(Response::new(reply))
             }

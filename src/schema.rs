@@ -39,7 +39,8 @@ diesel::table! {
     use diesel::sql_types::*;
     use super::sql_types::UsersRepositoriesPermissionEnum;
 
-    users_repositories (user_id, repository_name) {
+    users_repositories (id) {
+        id -> Integer,
         user_id -> Integer,
         #[max_length = 255]
         repository_name -> Varchar,
@@ -50,7 +51,7 @@ diesel::table! {
 
 diesel::table! {
     plugins (id) {
-        id           -> Varchar,
+        id           -> Integer,
         name         -> Varchar,
         icon         -> Varchar,
         author       -> Varchar,

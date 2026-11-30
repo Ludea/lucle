@@ -34,7 +34,7 @@ pub struct NewUser {
     pub modified_at: NaiveDateTime,
 }
 
-#[derive(Insertable, Selectable, Queryable, Debug, PartialEq)]
+#[derive(Selectable, Queryable, Debug, PartialEq)]
 #[diesel(table_name = repositories)]
 pub struct Repository {
     pub id: i32,
@@ -56,6 +56,15 @@ pub struct NewRepository {
 #[derive(Insertable, Selectable, Queryable, Debug, PartialEq)]
 #[diesel(table_name = users_repositories)]
 pub struct UsersRepositories {
+    pub id: i32,
+    pub user_id: i32,
+    pub repository_name: String,
+    pub permission: Permission,
+}
+
+#[derive(Insertable)]
+#[diesel(table_name = users_repositories)]
+pub struct NewUsersRepositories {
     pub user_id: i32,
     pub repository_name: String,
     pub permission: Permission,
@@ -192,7 +201,7 @@ impl FromSql<UsersRepositoriesPermissionEnum, crate::diesel::MultiBackend> for P
 #[derive(Queryable, Selectable)]
 #[diesel(table_name = plugins)]
 pub struct Plugin {
-    pub id: String,
+    pub id: i32,
     pub name: String,
     pub icon: String,
     pub author: String,
@@ -211,7 +220,6 @@ pub struct Plugin {
 #[derive(Insertable)]
 #[diesel(table_name = plugins)]
 pub struct NewPlugin {
-    pub id: String,
     pub name: String,
     pub icon: String,
     pub author: String,
@@ -244,7 +252,6 @@ impl From<Plugin> for InstalledPlugin {
     fn from(p: Plugin) -> Self {
         let tags: Vec<String> = serde_json::from_str(&p.tags).unwrap_or_default();
         Self {
-            id: p.id,
             name: p.name,
             icon: p.icon,
             author: p.author,
@@ -265,7 +272,6 @@ impl From<Plugin> for InstalledPlugin {
 impl From<InstallPluginRequest> for NewPlugin {
     fn from(r: InstallPluginRequest) -> Self {
         Self {
-            id: r.id,
             name: r.name,
             icon: r.icon,
             author: r.author,

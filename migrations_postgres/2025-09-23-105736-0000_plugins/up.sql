@@ -3,8 +3,8 @@ CREATE TYPE price_type AS ENUM ('free', 'paid', 'subscription');
 CREATE TYPE plugin_category AS ENUM ('ui', 'backend', 'auth', 'devtools', 'gaming', 'theme');
 
 CREATE TABLE IF NOT EXISTS plugins (
-    id           VARCHAR(128)     NOT NULL PRIMARY KEY,
-    name         VARCHAR(255)     NOT NULL,
+    id           SERIAL           PRIMARY KEY,
+    name         VARCHAR(255)     NOT NULL UNIQUE,
     icon         VARCHAR(8)       NOT NULL DEFAULT '',
     author       VARCHAR(255)     NOT NULL,
     version      VARCHAR(64)      NOT NULL,

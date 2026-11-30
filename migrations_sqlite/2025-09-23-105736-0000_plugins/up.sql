@@ -1,7 +1,7 @@
 -- Your SQL goes here
 CREATE TABLE IF NOT EXISTS plugins (
-    id           TEXT     NOT NULL PRIMARY KEY,
-    name         TEXT     NOT NULL,
+    id           INTEGER  PRIMARY KEY AUTOINCREMENT CHECK (id <= 2147483647),
+    name         TEXT     NOT NULL UNIQUE,
     icon         TEXT     NOT NULL DEFAULT '',
     author       TEXT     NOT NULL,
     version      TEXT     NOT NULL,

@@ -26,6 +26,7 @@ pub async fn list_plugins() -> Result<Vec<Plugin>, Error> {
 pub async fn install_plugin(new_plugin: NewPlugin) -> Result<Plugin, Error> {
     if let Some(pool) = get_pool() {
         with_conn!(pool, |mut conn| {
+            let plugin_name = new_plugin.name.clone();
             diesel::insert_into(plugins::table)
                 .values(&new_plugin)
                 .execute(&mut conn)
@@ -33,7 +34,7 @@ pub async fn install_plugin(new_plugin: NewPlugin) -> Result<Plugin, Error> {
                 .map_err(Error::Query)?;
 
             plugins::table
-                .find(&new_plugin.id)
+                .filter(plugins::dsl::name.eq(plugin_name))
                 .select(Plugin::as_select())
                 .first(&mut conn)
                 .await
@@ -44,29 +45,29 @@ pub async fn install_plugin(new_plugin: NewPlugin) -> Result<Plugin, Error> {
     }
 }
 
-pub async fn toggle_plugin(plugin_id: &str) -> Result<Plugin, Error> {
+pub async fn toggle_plugin(plugin_name: &str) -> Result<Plugin, Error> {
     if let Some(pool) = get_pool() {
         with_conn!(pool, |mut conn| {
             let current = plugins::table
-                .find(plugin_id)
+                .filter(plugins::dsl::name.eq(plugin_name))
                 .select(Plugin::as_select())
                 .first(&mut conn)
                 .await
                 .map_err(|e| match e {
                     diesel::result::Error::NotFound => {
-                        Error::RepositoryNotFound(plugin_id.to_string())
+                        Error::RepositoryNotFound(plugin_name.to_string())
                     }
                     other => Error::Query(other),
                 })?;
 
-            diesel::update(plugins::table.find(plugin_id))
+            diesel::update(plugins::table.filter(plugins::dsl::name.eq(plugin_name)))
                 .set(plugins::dsl::enabled.eq(!current.enabled))
                 .execute(&mut conn)
                 .await
                 .map_err(Error::Query)?;
 
             plugins::table
-                .find(plugin_id)
+                .filter(plugins::dsl::name.eq(plugin_name))
                 .select(Plugin::as_select())
                 .first(&mut conn)
                 .await
@@ -77,16 +78,16 @@ pub async fn toggle_plugin(plugin_id: &str) -> Result<Plugin, Error> {
     }
 }
 
-pub async fn remove_plugin(plugin_id: &str) -> Result<(), Error> {
+pub async fn remove_plugin(plugin_name: &str) -> Result<(), Error> {
     if let Some(pool) = get_pool() {
         with_conn!(pool, |mut conn| {
-            let count = diesel::delete(plugins::table.find(plugin_id))
+            let count = diesel::delete(plugins::table.filter(plugins::dsl::name.eq(plugin_name)))
                 .execute(&mut conn)
                 .await
                 .map_err(Error::Query)?;
 
             if count == 0 {
-                return Err(Error::RepositoryNotFound(plugin_id.to_string()));
+                return Err(Error::RepositoryNotFound(plugin_name.to_string()));
             }
 
             Ok(())

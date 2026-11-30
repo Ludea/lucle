@@ -1,6 +1,8 @@
 use super::query_helper;
 use crate::errors::Error;
-use crate::models::{NewRepository, NewUser, Permission, Repository, User, UsersRepositories};
+use crate::models::{
+    NewRepository, NewUser, NewUsersRepositories, Permission, Repository, User, UsersRepositories,
+};
 use crate::rpc::{
     luclerpc::{ListPlugins, Platforms, UpdateServer, User as LucleUser},
     Hosts,
@@ -336,7 +338,7 @@ pub async fn register_update_server(
                 .await
             {
                 Ok(val) => {
-                    let users_repos = UsersRepositories {
+                    let users_repos = NewUsersRepositories {
                         user_id: val.id,
                         repository_name: repository,
                         permission: Permission::Write,
@@ -508,7 +510,7 @@ pub async fn join_update_server(username: String, repository: String) -> Result<
                 .await
             {
                 Ok(val) => {
-                    let users_repos = UsersRepositories {
+                    let users_repos = NewUsersRepositories {
                         user_id: val.id,
                         repository_name: repository,
                         permission: Permission::Pending,
