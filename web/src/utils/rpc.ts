@@ -61,22 +61,22 @@ export const deleteRepo = async (client: any, path: string) =>
   });
 
 export async function listPlugins(client: any): Promise<InstalledPlugin[]> {
-  return client.listPlugins({});
+  return client.list_plugins({});
 }
 
 export async function installPlugin(
   client: any,
   req: InstallPluginRequest,
 ): Promise<InstalledPlugin> {
-  return client.installPlugin(req);
+  return client.install_plugin(req);
 }
 
 export async function togglePlugin(client: any, id: string): Promise<InstalledPlugin> {
-  return client.togglePlugin({ id });
+  return client.toggle_plugin({ id });
 }
 
 export async function removePlugin(client: any, id: string): Promise<void> {
-  client.removePlugin({ id });
+  client.remove_plugin({ id });
 }
 
 export async function callWasmPlugin(
