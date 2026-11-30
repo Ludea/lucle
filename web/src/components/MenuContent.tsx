@@ -36,7 +36,7 @@ export default function MenuContent() {
   const getPath = (path: string) =>
     path === "/game" || path === "/launcher" || path === "/plugins"
       ? repoName
-        ? `/${encodeURIComponent(repoName)}${path}`
+        ? repoName + path
         : "/dashboard"
       : path;
 
