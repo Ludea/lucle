@@ -177,8 +177,8 @@ function AddPluginDialog({
 
   function handleSignatureFile(e: ChangeEvent<HTMLInputElement>) {
     const picked = e.target.files?.[0] ?? null;
-    if (picked && !/\.(sig|asc|signature)$/i.test(picked.name)) {
-      setError("Choose a signature file (.sig, .asc or .signature)");
+    if (picked && !picked.name.toLowerCase().endsWith(".minisig")) {
+      setError("Choose a Minisign signature file (.minisig)");
       e.target.value = "";
       return;
     }
@@ -280,7 +280,7 @@ function AddPluginDialog({
             {signatureFile ? signatureFile.name : "Select archive signature"}
             <input
               type="file"
-              accept=".sig,.asc,.signature"
+              accept=".minisig"
               hidden
               onChange={handleSignatureFile}
             />
