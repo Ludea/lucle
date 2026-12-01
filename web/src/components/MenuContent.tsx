@@ -19,7 +19,7 @@ const mainListItems = [
   { text: "Game", icon: <SportsEsportsIcon />, path: "/game" },
   { text: "Launcher", icon: <RocketLaunchIcon />, path: "/launcher" },
   { text: "Plugin Store", icon: <ExtensionIcon />, path: "/plugins" },
-  { text: "Plugin Manager", icon: <TuneIcon />, path: "/pluginmanagement" },
+  { text: "Plugin Manager", icon: <TuneIcon />, path: "/dashboard/pluginmanagement" },
 ];
 
 const secondaryListItems = [
