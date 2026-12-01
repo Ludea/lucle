@@ -143,13 +143,15 @@ function AddPluginDialog({
   client: unknown;
 }) {
   const [form, setForm] = useState<PluginForm>(EMPTY_FORM);
-  const [file, setFile] = useState<File | null>(null);
+  const [archiveFile, setArchiveFile] = useState<File | null>(null);
+  const [signatureFile, setSignatureFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function reset() {
     setForm(EMPTY_FORM);
-    setFile(null);
+    setArchiveFile(null);
+    setSignatureFile(null);
     setError(null);
   }
 
@@ -162,18 +164,31 @@ function AddPluginDialog({
     setForm((f) => ({ ...f, [field]: value }));
   }
 
-  function handleFile(e: ChangeEvent<HTMLInputElement>) {
+  function handleArchiveFile(e: ChangeEvent<HTMLInputElement>) {
     const picked = e.target.files?.[0] ?? null;
-    if (picked && !picked.name.endsWith(".wasm")) {
-      setError("Only .wasm files are accepted");
+    if (picked && !/\.(zip|tar)$/i.test(picked.name)) {
+      setError("Choose a .zip or .tar archive");
+      e.target.value = "";
       return;
     }
-    setFile(picked);
+    setArchiveFile(picked);
+    setError(null);
+  }
+
+  function handleSignatureFile(e: ChangeEvent<HTMLInputElement>) {
+    const picked = e.target.files?.[0] ?? null;
+    if (picked && !/\.(sig|asc|signature)$/i.test(picked.name)) {
+      setError("Choose a signature file (.sig, .asc or .signature)");
+      e.target.value = "";
+      return;
+    }
+    setSignatureFile(picked);
     setError(null);
   }
 
   function validate(): string | null {
-    if (!file) return "Please select a .wasm file";
+    if (!archiveFile) return "Please select a plugin archive";
+    if (!signatureFile) return "Please select the archive signature";
     if (!form.name.trim()) return "Name is required";
     if (!form.version.trim()) return "Version is required";
     if (!form.author.trim()) return "Author is required";
@@ -240,16 +255,35 @@ function AddPluginDialog({
               {error}
             </Alert>
           )}
-          {/* WASM file */}
           <Button
             component="label"
             variant="outlined"
             startIcon={<UploadFileIcon />}
-            color={file ? "success" : "primary"}
+            color={archiveFile ? "success" : "primary"}
             fullWidth
           >
-            {file ? file.name : "Select .wasm file"}
-            <input type="file" accept=".wasm" hidden onChange={handleFile} />
+            {archiveFile ? archiveFile.name : "Select plugin archive"}
+            <input
+              type="file"
+              accept=".zip,.tar,application/zip,application/x-tar"
+              hidden
+              onChange={handleArchiveFile}
+            />
+          </Button>
+          <Button
+            component="label"
+            variant="outlined"
+            startIcon={<UploadFileIcon />}
+            color={signatureFile ? "success" : "primary"}
+            fullWidth
+          >
+            {signatureFile ? signatureFile.name : "Select archive signature"}
+            <input
+              type="file"
+              accept=".sig,.asc,.signature"
+              hidden
+              onChange={handleSignatureFile}
+            />
           </Button>
           <Stack direction="row" spacing={2}>
             <TextField
@@ -663,9 +697,6 @@ export default function PluginManager() {
             onClick={() => setAddOpen(true)}
           >
             Add plugin
-          </Button>
-          <Button variant="outlined" size="small" startIcon={<StorefrontIcon />} href="/plugins">
-            Browse store
           </Button>
         </Stack>
       </Stack>
