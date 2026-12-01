@@ -278,12 +278,7 @@ function AddPluginDialog({
             fullWidth
           >
             {signatureFile ? signatureFile.name : "Select archive signature"}
-            <input
-              type="file"
-              accept=".minisig"
-              hidden
-              onChange={handleSignatureFile}
-            />
+            <input type="file" accept=".minisig" hidden onChange={handleSignatureFile} />
           </Button>
           <Stack direction="row" spacing={2}>
             <TextField
