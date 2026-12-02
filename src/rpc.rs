@@ -9,9 +9,9 @@ use email_address_parser::EmailAddress;
 use luclerpc::{
     lucle_server::{Lucle, LucleServer},
     Credentials, Database, DatabaseType, Empty, InstallPluginRequest, InstalledPlugin, ListPlugins,
-    ListPluginsResponse, ListUpdateServer, Platforms, RemovePluginRequest, ResetPassword,
-    TogglePluginRequest, UpdateServer, User, UserCreation, Username, WasmPluginReply,
-    WasmPluginRequest,
+    ListPluginsResponse, ListUpdateServer, Platforms, RegisterPluginForRepoRequest,
+    RemovePluginRequest, ResetPassword, TogglePluginRequest, UpdateServer, User, UserCreation,
+    Username, WasmPluginReply, WasmPluginRequest,
 };
 use octocrab::Octocrab;
 use semver::Version;
@@ -385,6 +385,20 @@ impl Lucle for LucleApi {
                 let reply = plugin.into();
                 Ok(Response::new(reply))
             }
+            Err(err) => {
+                tracing::error!("{err}");
+                Err(Status::internal(err.to_string()))
+            }
+        }
+    }
+
+    async fn register_plugin_for_repo(
+        &self,
+        request: Request<RegisterPluginForRepoRequest>,
+    ) -> Result<Response<Empty>, Status> {
+        let request = request.into_inner();
+        match diesel::register_plugin_for_repo(request.repository_name, request.plugin_name).await {
+            Ok(()) => Ok(Response::new(Empty {})),
             Err(err) => {
                 tracing::error!("{err}");
                 Err(Status::internal(err.to_string()))

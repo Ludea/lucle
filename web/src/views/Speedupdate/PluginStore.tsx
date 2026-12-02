@@ -18,6 +18,7 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Skeleton from "@mui/material/Skeleton";
 import Alert from "@mui/material/Alert";
 import Stack from "@mui/material/Stack";
+import { useParams } from "react-router-dom";
 
 //Icons
 import SearchIcon from "@mui/icons-material/Search";
@@ -36,7 +37,7 @@ import SportsEsportsIcon from "@mui/icons-material/SportsEsports";
 import CheckoutDialog from "components/Speedupdate/CheckoutDialog";
 
 import { LucleRPC } from "context/Luclerpc";
-import { listPlugins, installPlugin, removePlugin } from "utils/rpc";
+import { listPlugins, installPlugin, registerPluginForRepo, removePlugin } from "utils/rpc";
 import type { InstalledPlugin as ProtoPlugin } from "gen/lucle_pb";
 import { InstallPluginRequestSchema } from "gen/lucle_pb";
 import { create } from "@bufbuild/protobuf";
@@ -414,6 +415,7 @@ function CardSkeleton() {
 }
 
 export default function PluginStore() {
+  const { repo } = useParams<{ repo: string }>();
   const [plugins, setPlugins] = useState<StorePlugin[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -474,13 +476,22 @@ export default function PluginStore() {
           featured: plugin.featured,
         }),
       )
-        .then((proto) =>
-          setPlugins((prev) =>
-            prev.map((p) =>
-              p.name !== name ? p : { ...protoToStore(proto), installed: true, installing: false },
-            ),
-          ),
-        )
+        .then((proto) => {
+          if (!repo) {
+            setError("Repository name is required to register this plugin");
+            setPlugins((prev) =>
+              prev.map((p) => (p.name !== name ? p : { ...p, installing: false })),
+            );
+            return;
+          }
+          return registerPluginForRepo(client, repo, plugin.name).then(() => {
+            setPlugins((prev) =>
+              prev.map((p) =>
+                p.name !== name ? p : { ...protoToStore(proto), installed: true, installing: false },
+              ),
+            );
+          });
+        })
         .catch((e: Error) => {
           setPlugins((prev) =>
             prev.map((p) => (p.name !== name ? p : { ...p, installing: false })),

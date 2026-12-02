@@ -932,6 +932,38 @@ pub async fn list_plugin_by_repository(repository_name: String) -> Result<Vec<St
     }
 }
 
+pub async fn register_plugin_for_repo(
+    repository: String,
+    plugin: String,
+) -> Result<(), Error> {
+    if let Some(pool) = get_pool() {
+        with_conn!(pool, |mut conn| {
+            let repo = repositories::table
+                .filter(repositories::dsl::name.eq(&repository))
+                .select(Repository::as_select())
+                .first(&mut conn)
+                .await
+                .map_err(|e| match e {
+                    result::Error::NotFound => Error::RepositoryNotFound(repository.clone()),
+                    other => Error::Query(other),
+                })?;
+
+            let mut plugin_names: Vec<String> = serde_json::from_str(&repo.plugins)?;
+            if !plugin_names.iter().any(|name| name == &plugin) {
+                plugin_names.push(plugin);
+                let serialized = serde_json::to_string(&plugin_names)?;
+                diesel::update(repositories::table.filter(repositories::dsl::id.eq(repo.id)))
+                    .set(repositories::dsl::plugins.eq(serialized))
+                    .execute(&mut conn)
+                    .await?;
+            }
+            Ok(())
+        })
+    } else {
+        Err(Error::GetPool)
+    }
+}
+
 pub async fn get_repository_by_plugin(plugin_name: &str) -> Result<String, Error> {
     if let Some(pool) = get_pool() {
         with_conn!(pool, |mut conn| {
