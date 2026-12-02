@@ -406,6 +406,21 @@ impl Lucle for LucleApi {
         }
     }
 
+    async fn unregister_plugin_for_repo(
+        &self,
+        request: Request<RegisterPluginForRepoRequest>,
+    ) -> Result<Response<Empty>, Status> {
+        let request = request.into_inner();
+        match diesel::unregister_plugin_for_repo(request.repository_name, request.plugin_name).await
+        {
+            Ok(()) => Ok(Response::new(Empty {})),
+            Err(err) => {
+                tracing::error!("{err}");
+                Err(Status::internal(err.to_string()))
+            }
+        }
+    }
+
     async fn toggle_plugin(
         &self,
         request: Request<TogglePluginRequest>,

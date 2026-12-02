@@ -37,7 +37,12 @@ import SportsEsportsIcon from "@mui/icons-material/SportsEsports";
 import CheckoutDialog from "components/Speedupdate/CheckoutDialog";
 
 import { LucleRPC } from "context/Luclerpc";
-import { listPlugins, installPlugin, registerPluginForRepo, removePlugin } from "utils/rpc";
+import {
+  listPlugins,
+  installPlugin,
+  registerPluginForRepo,
+  unregisterPluginFromRepo,
+} from "utils/rpc";
 import type { InstalledPlugin as ProtoPlugin } from "gen/lucle_pb";
 import { InstallPluginRequestSchema } from "gen/lucle_pb";
 import { create } from "@bufbuild/protobuf";
@@ -453,7 +458,11 @@ export default function PluginStore() {
     if (!plugin) return;
 
     if (plugin.installed) {
-      removePlugin(client, name)
+      if (!repo) {
+        setError("Repository name is required to remove this plugin");
+        return;
+      }
+      unregisterPluginFromRepo(client, repo, name)
         .then(() =>
           setPlugins((prev) => prev.map((p) => (p.name !== name ? p : { ...p, installed: false }))),
         )
@@ -487,7 +496,9 @@ export default function PluginStore() {
           return registerPluginForRepo(client, repo, plugin.name).then(() => {
             setPlugins((prev) =>
               prev.map((p) =>
-                p.name !== name ? p : { ...protoToStore(proto), installed: true, installing: false },
+                p.name !== name
+                  ? p
+                  : { ...protoToStore(proto), installed: true, installing: false },
               ),
             );
           });

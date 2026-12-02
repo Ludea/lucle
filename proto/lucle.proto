@@ -17,6 +17,7 @@ service Lucle {
   rpc list_plugins                 (Empty)               returns (ListPluginsResponse);
   rpc install_plugin               (InstallPluginRequest) returns (InstalledPlugin);
   rpc register_plugin_for_repo     (RegisterPluginForRepoRequest) returns (Empty);
+  rpc unregister_plugin_for_repo   (RegisterPluginForRepoRequest) returns (Empty);
   rpc toggle_plugin                (TogglePluginRequest) returns (InstalledPlugin);
   rpc remove_plugin                (RemovePluginRequest) returns (Empty);
   rpc call_wasm_plugin             (WasmPluginRequest) returns (WasmPluginReply);
