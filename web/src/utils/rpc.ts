@@ -1,4 +1,4 @@
-import type { InstalledPlugin, InstallPluginRequest } from "gen/lucle_pb";
+import type { InstalledPlugin, InstallPluginRequest, ListPluginsResponse } from "gen/lucle_pb";
 import type { WasmPluginRequest, WasmPluginReply, ListUpdateServer } from "gen/lucle_pb";
 import { Platforms } from "gen/speedupdate_pb";
 
@@ -60,8 +60,8 @@ export const deleteRepo = async (client: any, path: string) =>
     path,
   });
 
-export async function listPlugins(client: any): Promise<InstalledPlugin[]> {
-  return client.list_plugins({});
+export function listPlugins(client: any): Promise<InstalledPlugin[]> {
+  return client.list_plugins({}).then((response: ListPluginsResponse) => response.plugins);
 }
 
 export async function installPlugin(
