@@ -202,29 +202,45 @@ function AddPluginDialog({
       return;
     }
 
+    if (!archiveFile || !signatureFile) return;
+
     setLoading(true);
     setError(null);
 
-    installPlugin(
-      client,
-      create(InstallPluginRequestSchema, {
-        name: form.name.trim(),
-        icon: form.icon.trim() || "🔌",
-        author: form.author.trim(),
-        version: form.version.trim(),
-        category: form.category,
-        priceType: form.priceType,
-        description: form.description.trim(),
-        tags: form.tags
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean),
-        downloads: form.downloads,
-        stars: form.stars,
-        featured: form.featured,
-      }),
-    )
+    const upload = new FormData();
+    upload.append("archive", archiveFile);
+    upload.append("signature", signatureFile);
+
+    fetch("https://repo.marlin-atlas.ts.net/plugins", { method: "POST", body: upload })
+      .then((response) => {
+        if (!response.ok) {
+          return response.text().then((message) => {
+            setError(message || `Upload failed (${response.status})`);
+            return null;
+          });
+        }
+        return installPlugin(
+          client,
+          create(InstallPluginRequestSchema, {
+            name: form.name.trim(),
+            icon: form.icon.trim() || "🔌",
+            author: form.author.trim(),
+            version: form.version.trim(),
+            category: form.category,
+            priceType: form.priceType,
+            description: form.description.trim(),
+            tags: form.tags
+              .split(",")
+              .map((t) => t.trim())
+              .filter(Boolean),
+            downloads: form.downloads,
+            stars: form.stars,
+            featured: form.featured,
+          }),
+        );
+      })
       .then((plugin) => {
+        if (!plugin) return;
         onAdded(plugin);
         handleClose();
       })
