@@ -18,7 +18,7 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Skeleton from "@mui/material/Skeleton";
 import Alert from "@mui/material/Alert";
 import Stack from "@mui/material/Stack";
-import { useParams } from "react-router-dom";
+import { useParams } from "react-router";
 
 //Icons
 import SearchIcon from "@mui/icons-material/Search";
