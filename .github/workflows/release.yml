@@ -88,9 +88,9 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-features -- -D warnings
       - name: Build
-        run: cargo build --target ${{ matrix.target }} --verbose --release
+        run: cargo build --target ${{ matrix.target }} --release
       - name: Run tests
-        run: cargo test --verbose
+        run: cargo test
       - name: Upload artifacts for Macos and Linux hosts
         if: matrix.platform != 'windows-latest'
         uses: actions/upload-artifact@v7
