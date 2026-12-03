@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useContext, ReactNode } from "react";
+import { useState, useMemo, useEffect, useContext, useRef, ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Card from "@mui/material/Card";
@@ -39,13 +39,11 @@ import CheckoutDialog from "components/Speedupdate/CheckoutDialog";
 import { LucleRPC } from "context/Luclerpc";
 import {
   listPlugins,
-  installPlugin,
+  listPluginsForRepo,
   registerPluginForRepo,
   unregisterPluginFromRepo,
 } from "utils/rpc";
 import type { InstalledPlugin as ProtoPlugin } from "gen/lucle_pb";
-import { InstallPluginRequestSchema } from "gen/lucle_pb";
-import { create } from "@bufbuild/protobuf";
 
 type Category = "all" | "ui" | "backend" | "auth" | "devtools" | "gaming" | "theme";
 
@@ -421,6 +419,8 @@ function CardSkeleton() {
 
 export default function PluginStore() {
   const { repo } = useParams<{ repo: string }>();
+  const activeRepo = useRef(repo);
+  activeRepo.current = repo;
   const [plugins, setPlugins] = useState<StorePlugin[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -431,11 +431,35 @@ export default function PluginStore() {
   const client = useContext(LucleRPC);
 
   useEffect(() => {
-    listPlugins(client)
-      .then((rows) => setPlugins(rows.map(protoToStore)))
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, []);
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setPlugins([]);
+    Promise.all([
+      listPlugins(client),
+      repo ? listPluginsForRepo(client, repo) : Promise.resolve([]),
+    ])
+      .then(([rows, repoPlugins]) => {
+        if (!active) return;
+        const registeredPlugins = new Set(repoPlugins);
+        setPlugins(
+          rows.map((row) => ({
+            ...protoToStore(row),
+            installed: registeredPlugins.has(row.name),
+          })),
+        );
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [client, repo]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -463,47 +487,27 @@ export default function PluginStore() {
         return;
       }
       unregisterPluginFromRepo(client, repo, name)
-        .then(() =>
-          setPlugins((prev) => prev.map((p) => (p.name !== name ? p : { ...p, installed: false }))),
-        )
+        .then(() => {
+          if (activeRepo.current !== repo) return;
+          setPlugins((prev) => prev.map((p) => (p.name !== name ? p : { ...p, installed: false })));
+        })
         .catch((e: Error) => setError(e.message));
     } else {
       setPlugins((prev) => prev.map((p) => (p.name !== name ? p : { ...p, installing: true })));
-      installPlugin(
-        client,
-        create(InstallPluginRequestSchema, {
-          name: plugin.name,
-          icon: plugin.icon,
-          author: plugin.author,
-          version: plugin.version,
-          category: plugin.category,
-          priceType: plugin.priceType,
-          description: plugin.description,
-          tags: plugin.tags,
-          downloads: plugin.downloads,
-          stars: plugin.stars,
-          featured: plugin.featured,
-        }),
-      )
-        .then((proto) => {
-          if (!repo) {
-            setError("Repository name is required to register this plugin");
-            setPlugins((prev) =>
-              prev.map((p) => (p.name !== name ? p : { ...p, installing: false })),
-            );
-            return;
-          }
-          return registerPluginForRepo(client, repo, plugin.name).then(() => {
-            setPlugins((prev) =>
-              prev.map((p) =>
-                p.name !== name
-                  ? p
-                  : { ...protoToStore(proto), installed: true, installing: false },
-              ),
-            );
-          });
+      if (!repo) {
+        setError("Repository name is required to register this plugin");
+        setPlugins((prev) => prev.map((p) => (p.name !== name ? p : { ...p, installing: false })));
+        return;
+      }
+      registerPluginForRepo(client, repo, name)
+        .then(() => {
+          if (activeRepo.current !== repo) return;
+          setPlugins((prev) =>
+            prev.map((p) => (p.name !== name ? p : { ...p, installed: true, installing: false })),
+          );
         })
         .catch((e: Error) => {
+          if (activeRepo.current !== repo) return;
           setPlugins((prev) =>
             prev.map((p) => (p.name !== name ? p : { ...p, installing: false })),
           );

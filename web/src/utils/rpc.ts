@@ -64,6 +64,12 @@ export function listPlugins(client: any): Promise<InstalledPlugin[]> {
   return client.list_plugins({}).then((response: ListPluginsResponse) => response.plugins);
 }
 
+export function listPluginsForRepo(client: any, repositoryName: string): Promise<string[]> {
+  return client
+    .list_plugin_by_update_server({ path: repositoryName })
+    .then((response: { pluginsName: string[] }) => response.pluginsName);
+}
+
 export async function installPlugin(
   client: any,
   req: InstallPluginRequest,
