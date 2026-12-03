@@ -397,8 +397,17 @@ impl Lucle for LucleApi {
         request: Request<RegisterPluginForRepoRequest>,
     ) -> Result<Response<Empty>, Status> {
         let request = request.into_inner();
-        match diesel::register_plugin_for_repo(request.repository_name, request.plugin_name).await {
-            Ok(()) => Ok(Response::new(Empty {})),
+        let plugin_name = request.plugin_name;
+        let repository_name = request.repository_name;
+        match diesel::register_plugin_for_repo(repository_name.clone(), plugin_name.clone()).await {
+            Ok(()) => {
+                tracing::info!(
+                    "Plugin {} registered for repository {}",
+                    plugin_name,
+                    repository_name
+                );
+                Ok(Response::new(Empty {}))
+            }
             Err(err) => {
                 tracing::error!("{err}");
                 Err(Status::internal(err.to_string()))
@@ -411,9 +420,18 @@ impl Lucle for LucleApi {
         request: Request<RegisterPluginForRepoRequest>,
     ) -> Result<Response<Empty>, Status> {
         let request = request.into_inner();
-        match diesel::unregister_plugin_for_repo(request.repository_name, request.plugin_name).await
+        let plugin_name = request.plugin_name;
+        let repository_name = request.repository_name;
+        match diesel::unregister_plugin_for_repo(repository_name.clone(), plugin_name.clone()).await
         {
-            Ok(()) => Ok(Response::new(Empty {})),
+            Ok(()) => {
+                tracing::info!(
+                    "Plugin {} unregistered from repository {}",
+                    plugin_name,
+                    repository_name
+                );
+                Ok(Response::new(Empty {}))
+            }
             Err(err) => {
                 tracing::error!("{err}");
                 Err(Status::internal(err.to_string()))
