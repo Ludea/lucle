@@ -991,7 +991,7 @@ pub async fn unregister_plugin_for_repo(repository: String, plugin: String) -> R
     }
 }
 
-pub async fn get_repository_by_plugin(plugin_name: &str) -> Result<String, Error> {
+pub async fn list_repository_by_plugin(plugin_name: &str) -> Result<Vec<String>, Error> {
     if let Some(pool) = get_pool() {
         with_conn!(pool, |mut conn| {
             let all_repos = repositories::table
@@ -1000,13 +1000,15 @@ pub async fn get_repository_by_plugin(plugin_name: &str) -> Result<String, Error
                 .await
                 .map_err(crate::errors::Error::Query)?;
 
-            for repo in all_repos {
+            let mut list_repo = Vec::new();
+            if let Some(repo) = all_repos.into_iter().next() {
                 let parsed_plugins: Value = serde_json::from_str(&repo.plugins)?;
                 if let Some(list) = parsed_plugins.as_array() {
                     if list.iter().any(|p| p.as_str() == Some(plugin_name)) {
-                        return Ok(repo.name);
+                        list_repo.push(repo.name);
                     }
                 }
+                return Ok(list_repo);
             }
 
             Err(crate::errors::Error::RepositoryNotFound(

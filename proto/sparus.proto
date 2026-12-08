@@ -4,7 +4,7 @@ package sparus;
 
 service event {
   rpc Sparus (Plugins) returns (stream MessageFromServer);
-  rpc Send_event_all (MessageFromServer) returns (Empty);
+  rpc Send_event (MessageFromServer) returns (Empty);
   rpc Create_workflow(Options) returns (Empty);
 }
 
@@ -12,11 +12,13 @@ enum EventType {
   INSTALL = 0;
   UPDATE = 1;
   DELETE = 2;
+  UPDATE_FRONTEND = 3;
 }
 
 message MessageFromServer {
-  string plugin = 1;
-  EventType event_type = 2;
+  EventType event_type = 1;
+  optional string plugin = 2;
+  optional string repository = 3;
 }
 
 message Empty {}

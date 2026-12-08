@@ -1,7 +1,7 @@
 import { useContext, useRef, useState, type ReactNode } from "react";
 import { styled, useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { useLocation } from "react-router";
+import { useLocation, useParams } from "react-router";
 import { Platforms } from "gen/speedupdate_pb";
 
 import Alert from "@mui/material/Alert";
@@ -372,18 +372,20 @@ function BuildLauncherDialog({
 
 // ─── Event types ──────────────────────────────────────────────────────────────
 
-type EventType = 0 | 1 | 2;
+type EventType = 0 | 1 | 2 | 3;
 
 const eventLabels: Record<EventType, string> = {
   0: "Install Plugin",
   1: "Update Plugin",
   2: "Remove Plugin",
+  3: "Update Frontend",
 };
 
 const eventColors: Record<EventType, "default" | "primary" | "warning" | "error"> = {
   0: "primary",
   1: "default",
   2: "error",
+  3: "warning",
 };
 
 // ─── WorkflowDialog ───────────────────────────────────────────────────────────
@@ -392,10 +394,12 @@ function WorkflowDialog({
   open,
   onClose,
   SparusClient,
+  repositoryName,
 }: {
   open: boolean;
   onClose: () => void;
   SparusClient: unknown;
+  repositoryName: string;
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
@@ -415,7 +419,12 @@ function WorkflowDialog({
   function handleBroadcast() {
     setError(null);
     setSent(false);
-    send_event_all(SparusClient, selectedEvent, pluginName)
+    send_event_all(
+      SparusClient,
+      selectedEvent,
+      selectedEvent === 3 ? "" : pluginName,
+      repositoryName,
+    )
       .then(() => setSent(true))
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Broadcast failed"));
   }
@@ -458,6 +467,10 @@ function WorkflowDialog({
             </Alert>
           )}
 
+          <Typography variant="caption" color="text.secondary">
+            Target repository: {repositoryName}
+          </Typography>
+
           <FormControl fullWidth size="small">
             <Select<number>
               value={selectedEvent}
@@ -492,18 +505,20 @@ function WorkflowDialog({
             </Select>
           </FormControl>
 
-          <TextField
-            fullWidth
-            size="small"
-            label="Plugin name"
-            value={pluginName}
-            onChange={(e) => setPluginName(e.target.value)}
-            placeholder="my-plugin"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleBroadcast();
-            }}
-            slotProps={{ htmlInput: { style: { fontFamily: "JetBrains Mono, monospace" } } }}
-          />
+          {selectedEvent !== 3 && (
+            <TextField
+              fullWidth
+              size="small"
+              label="Plugin name"
+              value={pluginName}
+              onChange={(e) => setPluginName(e.target.value)}
+              placeholder="my-plugin"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleBroadcast();
+              }}
+              slotProps={{ htmlInput: { style: { fontFamily: "JetBrains Mono, monospace" } } }}
+            />
+          )}
         </Stack>
       </DialogContent>
 
@@ -517,7 +532,7 @@ function WorkflowDialog({
           onClick={handleBroadcast}
           variant="contained"
           size="small"
-          disabled={!pluginName.trim()}
+          disabled={selectedEvent === 3 ? !repositoryName : !pluginName.trim()}
           fullWidth={isMobile}
           color={eventColors[selectedEvent] === "default" ? "primary" : eventColors[selectedEvent]}
           startIcon={<SendIcon />}
@@ -534,6 +549,7 @@ function WorkflowDialog({
 function Launcher() {
   const SparusClient = useContext(SparusRPC);
   const location = useLocation();
+  const { repo } = useParams();
   const platforms = (location.state as { platformsEnum?: Platforms[] })?.platformsEnum ?? [];
   const [buildOpen, setBuildOpen] = useState(false);
   const [workflowOpen, setWorkflowOpen] = useState(false);
@@ -595,6 +611,7 @@ function Launcher() {
         open={workflowOpen}
         onClose={() => setWorkflowOpen(false)}
         SparusClient={SparusClient}
+        repositoryName={repo ?? ""}
       />
     </Stack>
   );

@@ -586,40 +586,54 @@ impl Event for EventRoute {
         Ok(Response::new(response))
     }
 
-    async fn send_event_all(
+    async fn send_event(
         &self,
         req: Request<MessageFromServer>,
     ) -> Result<Response<EmptySparus>, Status> {
-        let message = req.into_inner();
-        let target_repo = match diesel::get_repository_by_plugin(&message.plugin).await {
-            Ok(repo) => repo,
-            Err(err) => {
-                tracing::error!(
-                    "unable to find repository for plugin {}: {err}",
-                    message.plugin
-                );
-                return Err(Status::internal(err.to_string()));
-            }
-        };
+        let inner = req.into_inner();
+        let event_type = inner.event_type;
+        let plugin = inner.plugin;
+        let repository = inner.repository;
+        let mut plug = String::new();
+        let mut target_repos = Vec::new();
+        let mut plug_opt = None;
 
-        // Clone the senders out and release the registry lock *before* sending.
-        // Awaiting `send()` while holding the lock meant one slow client (the
-        // channel holds 32 messages, and Sparus stops polling the stream while
-        // it downloads a plugin) blocked delivery to every other client, and
-        // also blocked `sparus()` from registering newly connected clients.
+        match EventType::try_from(event_type) {
+            Ok(EventType::Install) | Ok(EventType::Update) | Ok(EventType::Delete) => {
+                plug = plugin.unwrap_or("".to_string());
+                target_repos = match diesel::list_repository_by_plugin(&plug).await {
+                    Ok(repo) => repo,
+                    Err(err) => {
+                        tracing::error!("unable to find repository for plugin {}: {err}", plug);
+                        return Err(Status::internal(err.to_string()));
+                    }
+                };
+                plug_opt = Some(plug.clone());
+            }
+            Ok(EventType::UpdateFrontend) => {
+                let repo = repository.unwrap_or("".to_string());
+                target_repos.push(repo);
+            }
+            Err(err) => {
+                tracing::error!("invalid event type: {err}");
+                return Err(Status::invalid_argument(err.to_string()));
+            }
+        }
+
         let receivers: Vec<_> = {
             let clients = self.clients.lock().await;
             clients
                 .iter()
-                .filter(|(_, (repo, _))| repo == &target_repo)
+                .filter(|(_, (repo, _))| target_repos.contains(repo))
                 .map(|(id, (_, tx))| (*id, tx.clone()))
                 .collect()
         };
 
         let mut delivered = 0usize;
         let client_message = MessageFromServer {
-            plugin: message.plugin.clone(),
-            event_type: message.event_type,
+            plugin: plug_opt,
+            event_type,
+            repository: None,
         };
         for (client_id, tx) in &receivers {
             match tx.try_send(Ok(client_message.clone())) {
@@ -630,15 +644,15 @@ impl Event for EventRoute {
 
         if delivered == 0 {
             tracing::warn!(
-                "event {:?} for plugin {:?} (repo: {target_repo:?}) broadcast to 0 clients",
-                message.event_type,
-                message.plugin,
+                "event {:?} for plugin {:?} (repo: {target_repos:?}) broadcast to 0 clients",
+                event_type,
+                plug,
             );
         } else {
             tracing::info!(
-            "event {:?} for plugin {:?} (repo: {target_repo:?}) broadcast to {delivered}/{} clients",
-            message.event_type,
-            message.plugin,
+            "event {:?} for plugin {:?} (repo: {target_repos:?}) broadcast to {delivered}/{} clients",
+            event_type,
+            plug,
             receivers.len(),
         );
         }
@@ -671,14 +685,6 @@ impl Event for EventRoute {
 
         let tx_init = tx.clone();
         tokio::spawn(async move {
-            // IMPORTANT: never send `Err(Status)` on this channel. tonic turns
-            // an Err item in a server-streaming body into the HTTP/2 TRAILERS
-            // frame and marks the response ended, which permanently closes the
-            // subscription: `rx` drops, the cleanup task above removes this
-            // client from the registry, and every later `send_event_all` finds
-            // an empty map. A failure to compute the *initial* plugin diff is
-            // not a reason to drop the client's subscription -- log it and keep
-            // the stream open so broadcasts still reach them.
             let plugin_name_from_client: HashSet<_> =
                 plugin_list_from_client.keys().cloned().collect();
 
@@ -707,9 +713,6 @@ impl Event for EventRoute {
                 .cloned()
                 .collect();
 
-            // Skip the query entirely when there is nothing in common: it would
-            // otherwise still hit the database (and fail when no pool/table
-            // exists) just to return an empty map.
             if !common_plugin.is_empty() {
                 match plugin_db::get_plugin_version(common_plugin).await {
                     Ok(registered_plugin_with_version) => {
@@ -721,8 +724,6 @@ impl Event for EventRoute {
                             else {
                                 continue;
                             };
-                            // Skip just this plugin on an unparseable version
-                            // rather than tearing down the whole subscription.
                             let registered_semver = match Version::parse(&registered_version) {
                                 Ok(v) => v,
                                 Err(err) => {
@@ -744,8 +745,9 @@ impl Event for EventRoute {
                             if registered_semver.gt(&semver_from_client)
                                 && tx_init
                                     .send(Ok(MessageFromServer {
-                                        plugin: registered_plugin,
+                                        plugin: Some(registered_plugin),
                                         event_type: EventType::Update.into(),
+                                        repository: None,
                                     }))
                                     .await
                                     .is_err()
@@ -763,8 +765,9 @@ impl Event for EventRoute {
             for plugin in diff {
                 if tx_init
                     .send(Ok(MessageFromServer {
-                        plugin,
+                        plugin: Some(plugin),
                         event_type: EventType::Delete.into(),
+                        repository: None,
                     }))
                     .await
                     .is_err()
@@ -860,8 +863,9 @@ mod event_stream_tests {
         broadcast_direct(
             &registry,
             MessageFromServer {
-                plugin: "a-plugin".to_string(),
+                plugin: Some("a-plugin".to_string()),
                 event_type: EventType::Update.into(),
+                repository: None,
             },
         )
         .await;
@@ -872,7 +876,7 @@ mod event_stream_tests {
             .expect("stream returned an error instead of the broadcast")
             .expect("stream ended instead of delivering the broadcast");
 
-        assert_eq!(received.plugin, "a-plugin");
+        assert_eq!(received.plugin, Some("a-plugin".to_string()));
         assert_eq!(received.event_type, EventType::Update as i32);
     }
 
@@ -884,8 +888,9 @@ mod event_stream_tests {
         broadcast_direct(
             &registry,
             MessageFromServer {
-                plugin: "nobody-listening".to_string(),
+                plugin: Some("nobody-listening".to_string()),
                 event_type: EventType::Install.into(),
+                repository: None,
             },
         )
         .await;
