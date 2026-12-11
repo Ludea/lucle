@@ -419,12 +419,7 @@ function WorkflowDialog({
   function handleBroadcast() {
     setError(null);
     setSent(false);
-    send_event(
-      SparusClient,
-      selectedEvent,
-      selectedEvent === 3 ? "" : pluginName,
-      repositoryName,
-    )
+    send_event(SparusClient, selectedEvent, selectedEvent === 3 ? "" : pluginName, repositoryName)
       .then(() => setSent(true))
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Broadcast failed"));
   }
