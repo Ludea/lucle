@@ -1,10 +1,10 @@
-export const send_event_all = async (
+export const send_event = async (
   client: any,
   event: number,
   plugin_name?: string,
   repository_name?: string,
 ) =>
-  client.send_event_all({
+  client.send_event({
     event_type: event,
     plugin: plugin_name,
     repository_name,

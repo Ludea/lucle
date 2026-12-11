@@ -33,7 +33,7 @@ import ImageIcon from "@mui/icons-material/Image";
 import RocketLaunchIcon from "@mui/icons-material/RocketLaunch";
 import SendIcon from "@mui/icons-material/Send";
 
-import { build_custom_launcher, send_event_all } from "utils/sparusrpc";
+import { build_custom_launcher, send_event } from "utils/sparusrpc";
 import { SparusRPC } from "context/Sparus";
 import SpeedupdateTables from "components/Speedupdate/SpeedupdateTables";
 
@@ -419,7 +419,7 @@ function WorkflowDialog({
   function handleBroadcast() {
     setError(null);
     setSent(false);
-    send_event_all(
+    send_event(
       SparusClient,
       selectedEvent,
       selectedEvent === 3 ? "" : pluginName,
