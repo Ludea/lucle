@@ -1,4 +1,4 @@
-import { useState, useContext, useRef } from "react";
+import { useState, useContext, useRef, useEffect, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 
 import Box from "@mui/material/Box";
@@ -10,13 +10,26 @@ import Button from "@mui/material/Button";
 import Alert from "@mui/material/Alert";
 import Paper from "@mui/material/Paper";
 import CircularProgress from "@mui/material/CircularProgress";
+import LinearProgress from "@mui/material/LinearProgress";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 
 import CreateDB from "views/Install/createDB";
 import CreateDefaultUser from "views/Install/createUser";
 import { createUser, createDB } from "utils/rpc";
 import { LucleRPC } from "context/Luclerpc";
 
-const steps = ["Create Database", "Create default user"];
+const steps = [
+  {
+    label: "Database",
+    description: "Choose where Lucle stores its data.",
+    action: "Create database",
+  },
+  {
+    label: "Admin account",
+    description: "Create the first user with full access.",
+    action: "Create account",
+  },
+];
 
 export interface DBInfos {
   dbName?: string;
@@ -40,6 +53,8 @@ interface InstallStepProps {
 }
 
 const SQLITE_DB = 2;
+const MIN_PASSWORD_STRENGTH = 3;
+const REDIRECT_DELAY_MS = 5000;
 
 function InstallStep({
   step,
@@ -84,6 +99,9 @@ function validateStep0(selectedDB: number, dbInfos: DBInfos | undefined): string
   } else {
     if (!dbInfos?.dbName?.trim()) return "Please enter a database name";
     if (!dbInfos?.hostname?.trim()) return "Please enter a host";
+    if (!dbInfos?.port) return "Please enter a port";
+    if (!dbInfos?.username?.trim()) return "Please enter a database username";
+    if (!dbInfos?.password) return "Please enter a database password";
   }
   return "";
 }
@@ -110,12 +128,22 @@ export default function Install() {
   const client = useContext(LucleRPC);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Cancel the pending redirect if the user leaves the page first
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
+
   const handleSetSelectedDB = (dbType: number) => {
     setSelectedDB(dbType);
     setDBInfos(undefined); // reset infos on DB type change
   };
 
-  const handleClick = () => {
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (loading) return;
     setError("");
 
     switch (activeStep) {
@@ -148,7 +176,7 @@ export default function Install() {
         createUser(client, username, password, email, "admin")
           .then(() => {
             setActiveStep((prev) => prev + 1);
-            timerRef.current = setTimeout(() => navigate("/"), 5000);
+            timerRef.current = setTimeout(() => navigate("/"), REDIRECT_DELAY_MS);
           })
           .catch((err: { rawMessage: string }) => {
             setError(err.rawMessage);
@@ -165,39 +193,44 @@ export default function Install() {
 
   const isFinished = activeStep === steps.length;
   const isLastStep = activeStep === steps.length - 1;
+  const isWeakPassword = isLastStep && passwordStrength < MIN_PASSWORD_STRENGTH;
 
   return (
     <Box
       sx={{
-        minHeight: "100vh",
+        minHeight: "100dvh",
         display: "flex",
-        alignItems: { xs: "flex-start", sm: "center" },
+        alignItems: { xs: "stretch", sm: "center" },
         justifyContent: "center",
-        bgcolor: "background.default",
+        bgcolor: { xs: "background.paper", sm: "background.default" },
         p: { xs: 0, sm: 2 },
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" && !loading) handleClick();
       }}
     >
       <Paper
         sx={{
           width: "100%",
           maxWidth: { sm: 560 },
-          minHeight: { xs: "100vh", sm: "auto" },
-          p: { xs: 3, sm: 5 },
+          boxSizing: "border-box",
+          px: { xs: 2, sm: 5 },
+          pt: { xs: 3, sm: 5 },
+          pb: { xs: 0, sm: 5 },
           borderRadius: { xs: 0, sm: 2 },
-          boxShadow: { xs: "none", sm: undefined },
+          boxShadow: { xs: "none", sm: 3 },
+          backgroundImage: "none",
           display: "flex",
           flexDirection: "column",
         }}
       >
-        <Typography variant="h5" sx={{ fontWeight: 600, mb: 4, textAlign: "center" }}>
-          Lucle Setup
+        <Typography
+          variant="h5"
+          component="h1"
+          sx={{ fontWeight: 600, mb: 3, textAlign: { xs: "left", sm: "center" } }}
+        >
+          Lucle setup
         </Typography>
 
         <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 4 }}>
-          {steps.map((label, index) => (
+          {steps.map(({ label }, index) => (
             <Step key={label}>
               <StepLabel error={index === activeStep && Boolean(error)}>{label}</StepLabel>
             </Step>
@@ -206,24 +239,39 @@ export default function Install() {
 
         {isFinished ? (
           <Box
+            role="status"
             sx={{
               flex: 1,
               display: "flex",
               flexDirection: "column",
+              alignItems: "center",
               justifyContent: "center",
               textAlign: "center",
+              gap: 2,
+              pb: { xs: 3, sm: 0 },
             }}
           >
-            <Typography variant="h6" gutterBottom>
-              Setup complete
-            </Typography>
+            <CheckCircleOutlineIcon color="success" sx={{ fontSize: 64 }} />
+            <Typography variant="h6">Setup complete</Typography>
             <Typography variant="body2" color="text.secondary">
-              Redirecting to the home page in 5 seconds…
+              Redirecting to the home page…
             </Typography>
+            <LinearProgress sx={{ width: "100%", maxWidth: 240 }} />
+            <Button variant="contained" size="large" onClick={() => navigate("/")}>
+              Go to home page
+            </Button>
           </Box>
         ) : (
-          <Box sx={{ display: "flex", flexDirection: "column", flex: 1 }}>
+          <Box
+            component="form"
+            noValidate
+            onSubmit={handleSubmit}
+            sx={{ display: "flex", flexDirection: "column", flex: 1 }}
+          >
             <Box sx={{ flex: 1 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                {steps[activeStep].description}
+              </Typography>
               <InstallStep
                 step={activeStep + 1}
                 selectedDB={selectedDB}
@@ -238,41 +286,65 @@ export default function Install() {
               />
             </Box>
 
-            {error && (
-              <Alert severity="error" sx={{ mt: 2 }}>
-                {error}
-              </Alert>
-            )}
-
+            {/* Sticky on mobile so errors and actions stay visible */}
             <Box
               sx={{
-                display: "flex",
-                flexDirection: { xs: "column-reverse", sm: "row" },
-                justifyContent: "space-between",
-                gap: 2,
-                mt: 4,
+                position: { xs: "sticky", sm: "static" },
+                bottom: 0,
+                zIndex: 1,
+                bgcolor: "background.paper",
+                mx: { xs: -2, sm: 0 },
+                px: { xs: 2, sm: 0 },
+                pt: 2,
+                pb: { xs: "calc(16px + env(safe-area-inset-bottom, 0px))", sm: 0 },
+                mt: 2,
+                borderTop: { xs: 1, sm: 0 },
+                borderColor: "divider",
               }}
             >
-              <Button
-                variant="outlined"
-                disabled={activeStep === 0 || loading}
-                onClick={() => {
-                  setError("");
-                  setActiveStep((prev) => prev - 1);
-                }}
-                sx={{ minWidth: 100 }}
-              >
-                Back
-              </Button>
-              <Button
-                variant="contained"
-                disabled={loading || (isLastStep && passwordStrength < 3)}
-                onClick={handleClick}
-                sx={{ minWidth: 100 }}
-                startIcon={loading ? <CircularProgress size={16} color="inherit" /> : null}
-              >
-                {isLastStep ? "Finish" : "Next"}
-              </Button>
+              {error && (
+                <Alert severity="error" sx={{ mb: 2, overflowWrap: "anywhere" }}>
+                  {error}
+                </Alert>
+              )}
+
+              {isWeakPassword && password && (
+                <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
+                  Choose a stronger password to continue.
+                </Typography>
+              )}
+
+              <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2 }}>
+                {activeStep > 0 && (
+                  <Button
+                    variant="outlined"
+                    size="large"
+                    disabled={loading}
+                    onClick={() => {
+                      setError("");
+                      // The user form remounts empty, so drop its stale values
+                      setUsername("");
+                      setPassword("");
+                      setConfirmPassword("");
+                      setPasswordStrength(0);
+                      setEmail("");
+                      setActiveStep((prev) => prev - 1);
+                    }}
+                  >
+                    Back
+                  </Button>
+                )}
+                <Button
+                  type="submit"
+                  variant="contained"
+                  size="large"
+                  disabled={loading || isWeakPassword}
+                  sx={{ flex: { xs: 1, sm: "0 0 auto" }, ml: "auto", minHeight: 48 }}
+                  startIcon={loading ? <CircularProgress size={16} color="inherit" /> : null}
+                >
+                  {steps[activeStep].action}
+                </Button>
+              </Box>
             </Box>
           </Box>
         )}

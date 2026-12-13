@@ -4,7 +4,6 @@ import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
 import TextField from "@mui/material/TextField";
 import Select, { SelectChangeEvent } from "@mui/material/Select";
-import Typography from "@mui/material/Typography";
 
 import DatabaseInfo from "components/DatabaseInfo";
 import type { DBInfos } from "layouts/Install";
@@ -37,10 +36,6 @@ export default function CreateDB({
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-      <Typography variant="body2" color="text.secondary">
-        Select the database engine Lucle will use to store its data.
-      </Typography>
-
       <FormControl fullWidth>
         <InputLabel id="select-database-label">Database engine</InputLabel>
         <Select<number>
@@ -51,7 +46,8 @@ export default function CreateDB({
           onChange={handleChange}
         >
           {DB_OPTIONS.map(({ value, label }) => (
-            <MenuItem key={value} value={value}>
+            // Taller rows are easier to tap
+            <MenuItem key={value} value={value} sx={{ minHeight: 48 }}>
               {label}
             </MenuItem>
           ))}
@@ -65,7 +61,15 @@ export default function CreateDB({
           variant="outlined"
           fullWidth
           placeholder="e.g. ./lucle.db"
-          slotProps={{ htmlInput: { style: { fontSize: 16 } } }}
+          value={dbInfos?.dbName ?? ""}
+          slotProps={{
+            htmlInput: {
+              autoCapitalize: "none",
+              autoCorrect: "off",
+              spellCheck: false,
+              enterKeyHint: "go",
+            },
+          }}
           onChange={(e) => setDBInfos({ ...dbInfos, dbName: e.target.value })}
         />
       ) : (
