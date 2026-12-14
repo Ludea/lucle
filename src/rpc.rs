@@ -620,6 +620,15 @@ impl Event for EventRoute {
             }
         }
 
+        let connected: Vec<String> = self
+            .clients
+            .lock()
+            .await
+            .values()
+            .map(|(repo, _)| repo.clone())
+            .collect();
+        tracing::info!("targets: {target_repos:?}, connected: {connected:?}");
+
         let receivers: Vec<_> = {
             let clients = self.clients.lock().await;
             clients
