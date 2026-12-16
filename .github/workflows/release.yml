@@ -99,20 +99,20 @@ jobs:
           path: target/${{ matrix.target }}/release/lucle.exe
       - name: add some suffix into release name for Macos
         if: matrix.platform == 'macos-latest'
-        run: mv target/${{ matrix.target }}/release/lucle target/release/lucle_${{ matrix.name }}
+        run: mv target/${{ matrix.target }}/release/lucle target/${{ matrix.target }}/release/lucle_{{ github.ref_name }}_${{ matrix.name }}
       - name: add some suffix into release name
         if: matrix.platform == 'windows-latest'
-        run: mv target/${{ matrix.target }}/release/lucle.exe target/release/lucle_${{ matrix.name }}.exe
+        run: mv target/${{ matrix.target }}/release/lucle.exe target/${{ matrix.target }}/release/lucle_{{ github.ref_name }}_${{ matrix.name }}.exe
       - name: Upload Macos artifacts on release page
         if: matrix.platform == 'macos-latest'
         uses: softprops/action-gh-release@v3
         with:
-          files: target/${{ matrix.target }}/release/lucle_${{ matrix.name }}
+          files: target/${{ matrix.target }}/release/lucle_{{ github.ref_name }}_${{ matrix.name }}
       - name: Upload Windows artifacts on release page
         if: matrix.platform == 'windows-latest' 
         uses: softprops/action-gh-release@v3
         with:
-          files: target/${{ matrix.target }}/release/lucle_${{ matrix.name }}.exe
+          files: target/${{ matrix.target }}/release/lucle_{{ github.ref_name }}_${{ matrix.name }}.exe
 
   backend_linux_x86_64:
     runs-on: ubuntu-latest
@@ -136,11 +136,11 @@ jobs:
           if-no-files-found: error
           path: target/x86_64-unknown-linux-musl/release/lucle
       - name: Rename binary for release
-        run: mv target/x86_64-unknown-linux-musl/release/lucle target/release/lucle_linux_x86_64
+        run: mv target/x86_64-unknown-linux-musl/release/lucle target/x86_64-unknown-linux-musl/release/lucle_{{ github.ref_name }}_linux_x86_64
       - name: Upload Linux artifact on release page
         uses: softprops/action-gh-release@v3
         with:
-          files: target/release/lucle_linux_x86_64
+          files: target/x86_64-unknown-linux-musl/release/lucle_{{ github.ref_name }}_linux_x86_64
 
   backend_linux_aarch64:
     runs-on: ubuntu-latest
@@ -157,11 +157,11 @@ jobs:
           if-no-files-found: error
           path: target/aarch64-unknown-linux-musl/release/lucle
       - name: Rename binary for release
-        run: mv target/aarch64-unknown-linux-musl/release/lucle target/release/lucle_linux_aarch64
+        run: mv target/aarch64-unknown-linux-musl/release/lucle target/aarch64-unknown-linux-musl/release/lucle_{{ github.ref_name }}_linux_aarch64
       - name: Upload Linux artifact on release page
         uses: softprops/action-gh-release@v3
         with:
-          files: target/release/lucle_linux_aarch64
+          files: target/aarch64-unknown-linux-musl/release/lucle_{{ github.ref_name }}_linux_aarch64
 
   build-container:
     runs-on: ubuntu-22.04
@@ -174,11 +174,11 @@ jobs:
           echo "VERSION=${GITHUB_TAG#v}" >> $GITHUB_ENV
       - uses: actions/download-artifact@v8
         with:
-          pattern: lucle_linux_*
+          pattern: lucle_*
       - name: Rename binaries
         run: |
-          mv lucle_linux_x86_64 lucle_amd64
-          mv lucle_linux_aarch64 lucle_arm64
+          mv lucle_{{ github.ref_name }}_linux_x86_64 lucle_amd64
+          mv lucle_{{ github.ref_name }}_linux_aarch64 lucle_arm64
       - uses: actions/download-artifact@v8
         with:
           name: web
