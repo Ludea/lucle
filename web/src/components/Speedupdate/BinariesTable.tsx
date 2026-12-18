@@ -28,6 +28,7 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
 import LinearProgress from "@mui/material/LinearProgress";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import BuildIcon from "@mui/icons-material/Build";
@@ -39,6 +40,16 @@ import { build, fileToDelete, type BuildOutputChunk } from "utils/speedupdaterpc
 import { PLATFORMS, type PlatformKey, type RepoType } from "utils/platforms";
 
 const SEMVER_RE = /^\d+\.\d+\.\d+$/;
+
+type BinaryPlatform = "all" | "windows" | "macos" | "linux";
+
+function binaryPlatform(binary: string): Exclude<BinaryPlatform, "all"> | undefined {
+  const extension = binary.split(".").pop()?.toLowerCase();
+  if (extension === "msi") return "windows";
+  if (extension === "dmg") return "macos";
+  if (extension === "deb" || extension === "rpm") return "linux";
+  return undefined;
+}
 
 function BinaryCard({
   binary,
@@ -215,6 +226,7 @@ function BinariesTable({
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [perPage, setPerPage] = useState(5);
   const [page, setPage] = useState(0);
+  const [platform, setPlatform] = useState<BinaryPlatform>("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const [buildDialogOpen, setBuildDialogOpen] = useState(false);
@@ -223,10 +235,15 @@ function BinariesTable({
   const [buildError, setBuildError] = useState<string | null>(null);
   const [buildDone, setBuildDone] = useState(false);
 
-  const visible = useMemo(
-    () => availableBinaries.slice(page * perPage, page * perPage + perPage),
-    [availableBinaries, page, perPage],
+  const filteredBinaries = useMemo(
+    () =>
+      availableBinaries.filter(
+        (binary) => platform === "all" || binaryPlatform(binary) === platform,
+      ),
+    [availableBinaries, platform],
   );
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(filteredBinaries.length / perPage) - 1));
+  const visible = filteredBinaries.slice(currentPage * perPage, (currentPage + 1) * perPage);
 
   const toggle = (bin: string) =>
     setSelected((prev) => {
@@ -331,7 +348,7 @@ function BinariesTable({
               <FolderIcon sx={{ fontSize: 16, color: "primary.main" }} />
               <SectionLabel>Binaries</SectionLabel>
               <Chip
-                label={availableBinaries.length}
+                label={filteredBinaries.length}
                 size="small"
                 variant="outlined"
                 sx={{ height: 18, fontSize: "0.65rem" }}
@@ -356,10 +373,32 @@ function BinariesTable({
 
         <Divider />
 
-        {availableBinaries.length === 0 ? (
+        <Box sx={{ px: 2, py: 1.5 }}>
+          <TextField
+            select
+            label="Platform"
+            size="small"
+            value={platform}
+            onChange={(event) => {
+              setPlatform(event.target.value as BinaryPlatform);
+              setPage(0);
+              setSelected(new Set());
+            }}
+            sx={{ minWidth: 160 }}
+          >
+            <MenuItem value="all">All platforms</MenuItem>
+            <MenuItem value="windows">Windows</MenuItem>
+            <MenuItem value="macos">macOS</MenuItem>
+            <MenuItem value="linux">Linux</MenuItem>
+          </TextField>
+        </Box>
+
+        {filteredBinaries.length === 0 ? (
           <Stack spacing={1} sx={{ alignItems: "center", py: 4, color: "text.disabled" }}>
             <InboxIcon sx={{ fontSize: 36, opacity: 0.3 }} />
-            <Typography variant="caption">No binaries available</Typography>
+            <Typography variant="caption">
+              {platform === "all" ? "No binaries available" : "No binaries for this platform"}
+            </Typography>
           </Stack>
         ) : isMobile ? (
           visible.map((binary) => (
@@ -405,9 +444,9 @@ function BinariesTable({
           sx={paginationStyles}
           rowsPerPageOptions={isMobile ? [] : [5, 10, 25]}
           component="div"
-          count={availableBinaries.length}
+          count={filteredBinaries.length}
           rowsPerPage={perPage}
-          page={page}
+          page={currentPage}
           labelRowsPerPage="Per page"
           onPageChange={(_, p) => setPage(p)}
           onRowsPerPageChange={(e) => {
