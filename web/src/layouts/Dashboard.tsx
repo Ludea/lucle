@@ -35,6 +35,7 @@ export default function Dashboard(props: { disableCustomTheme?: boolean }) {
           component="main"
           sx={(theme) => ({
             flexGrow: 1,
+            minWidth: 0,
             backgroundColor: theme.vars
               ? `rgba(${theme.vars.palette.background.defaultChannel} / 1)`
               : alpha(theme.palette.background.default, 1),
@@ -45,7 +46,8 @@ export default function Dashboard(props: { disableCustomTheme?: boolean }) {
             spacing={2}
             sx={{
               alignItems: "center",
-              mx: 3,
+              mx: { xs: 1.5, sm: 3 },
+              minWidth: 0,
               pb: 5,
               mt: { xs: 8, md: 0 },
             }}

@@ -4,12 +4,25 @@ import TableCell from "@mui/material/TableCell";
 import Typography from "@mui/material/Typography";
 
 export const SectionCard = styled(Box)(({ theme }) => ({
+  minWidth: 0,
+  width: "100%",
+  boxSizing: "border-box",
   backgroundColor: theme.palette.background.paper,
   border: `1px solid ${theme.palette.divider}`,
   borderRadius: `calc(${theme.shape.borderRadius}px * 2)`,
   marginBottom: theme.spacing(2),
   overflow: "hidden",
 }));
+
+export const paginationStyles = {
+  "& .MuiTablePagination-toolbar": {
+    px: { xs: 1, sm: 2 },
+    minHeight: { xs: 44, sm: 52 },
+    justifyContent: { xs: "space-between", sm: "flex-end" },
+  },
+  "& .MuiTablePagination-spacer": { display: { xs: "none", sm: "block" } },
+  "& .MuiTablePagination-actions": { ml: { xs: 0, sm: 2 } },
+};
 
 export const SectionLabel = styled(Typography)(({ theme }) => ({
   fontFamily: "JetBrains Mono, monospace",

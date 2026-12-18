@@ -36,6 +36,7 @@ import SendIcon from "@mui/icons-material/Send";
 import { build_custom_launcher, send_event } from "utils/sparusrpc";
 import { SparusRPC } from "context/Sparus";
 import SpeedupdateTables from "components/Speedupdate/SpeedupdateTables";
+import { displayError } from "utils/displayError";
 
 // ─── Styled ───────────────────────────────────────────────────────────────────
 
@@ -50,15 +51,6 @@ const HiddenInput = styled("input")({
   whiteSpace: "nowrap",
   width: 1,
 });
-
-const SectionCard = styled(Box)(({ theme }) => ({
-  backgroundColor: theme.palette.background.paper,
-  border: `1px solid ${theme.palette.divider}`,
-  borderRadius: `calc(${theme.shape.borderRadius}px * 2)`,
-  padding: theme.spacing(2),
-  height: "100%",
-  [theme.breakpoints.up("sm")]: { padding: theme.spacing(3) },
-}));
 
 const SectionLabel = styled(Typography)(({ theme }) => ({
   fontFamily: "JetBrains Mono, monospace",
@@ -206,7 +198,7 @@ function BuildLauncherDialog({
       configName.trim(),
     )
       .then(() => setSuccess(true))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Build failed"))
+      .catch((e: unknown) => setError(displayError(e)))
       .finally(() => setBuilding(false));
   }
 
@@ -421,7 +413,7 @@ function WorkflowDialog({
     setSent(false);
     send_event(SparusClient, selectedEvent, selectedEvent === 3 ? "" : pluginName, repositoryName)
       .then(() => setSent(true))
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Broadcast failed"));
+      .catch((err: unknown) => setError(displayError(err)));
   }
 
   return (
@@ -550,7 +542,7 @@ function Launcher() {
   const [workflowOpen, setWorkflowOpen] = useState(false);
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={{ xs: 1.5, sm: 3 }} sx={{ width: "100%", minWidth: 0 }}>
       {/* Page header */}
       <Stack
         direction={{ xs: "column", sm: "row" }}
@@ -593,9 +585,7 @@ function Launcher() {
       </Stack>
 
       {/* Tables */}
-      <SectionCard>
-        <SpeedupdateTables binaryType="launcher" platforms={platforms} onError={() => {}} />
-      </SectionCard>
+      <SpeedupdateTables binaryType="launcher" platforms={platforms} onError={() => {}} />
 
       <BuildLauncherDialog
         open={buildOpen}

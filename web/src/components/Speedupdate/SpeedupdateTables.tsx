@@ -7,6 +7,9 @@ import BinariesTable from "components/Speedupdate/BinariesTable";
 import { useSpeedupdateStatus } from "utils/useSpeedupdateStatus";
 import { Platforms } from "gen/speedupdate_pb";
 import { type RepoType } from "utils/platforms";
+import { useState } from "react";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 
 interface Props {
   binaryType: RepoType;
@@ -16,6 +19,11 @@ interface Props {
 
 export default function SpeedupdateTables({ binaryType, platforms, onError }: Props) {
   const client = useContext(SpeedupdateRPC);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const handleError = (message: string | null) => {
+    setActionError(message);
+    onError(message);
+  };
 
   const {
     currentRepo,
@@ -32,10 +40,25 @@ export default function SpeedupdateTables({ binaryType, platforms, onError }: Pr
     setUploadPath,
     error,
     setError,
+    reconnecting,
   } = useSpeedupdateStatus(binaryType, platforms);
 
   return (
-    <>
+    <Box sx={{ width: "100%", minWidth: 0 }}>
+      {reconnecting !== null && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Connection lost. Reconnecting (attempt {reconnecting} of 3)…
+        </Alert>
+      )}
+      {actionError && (
+        <Alert
+          severity="error"
+          onClose={() => handleError(null)}
+          sx={{ mb: 2, overflowWrap: "anywhere" }}
+        >
+          {actionError}
+        </Alert>
+      )}
       <SpeedupdateOptions
         binaryType={binaryType}
         currentRepo={currentRepo}
@@ -55,14 +78,14 @@ export default function SpeedupdateTables({ binaryType, platforms, onError }: Pr
         currentRepo={currentRepo}
         listVersions={listVersions}
         type={binaryType}
-        onError={onError}
+        onError={handleError}
       />
       <PackagesTable
         client={client}
         currentRepo={currentRepo}
         listPackages={listPackages}
         type={binaryType}
-        onError={onError}
+        onError={handleError}
       />
       <BinariesTable
         client={client}
@@ -70,8 +93,8 @@ export default function SpeedupdateTables({ binaryType, platforms, onError }: Pr
         availableBinaries={availableBinaries}
         buildPath={buildPath}
         type={binaryType}
-        onError={onError}
+        onError={handleError}
       />
-    </>
+    </Box>
   );
 }

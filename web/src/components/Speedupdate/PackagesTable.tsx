@@ -1,7 +1,12 @@
 import { useState, useMemo } from "react";
 import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { SectionCard, SectionLabel, MonoCell } from "components/Speedupdate/tableStyles";
+import {
+  SectionCard,
+  SectionLabel,
+  MonoCell,
+  paginationStyles,
+} from "components/Speedupdate/tableStyles";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -22,7 +27,7 @@ import UnpublishedIcon from "@mui/icons-material/Unpublished";
 import PublishIcon from "@mui/icons-material/Publish";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import InboxIcon from "@mui/icons-material/Inbox";
-import { ConnectError } from "@connectrpc/connect";
+import { displayError } from "utils/displayError";
 import { Platforms } from "gen/speedupdate_pb";
 import { registerPackage, unregisterPackage, fileToDelete } from "utils/speedupdaterpc";
 import { PLATFORMS, type PlatformKey, type RepoType } from "utils/platforms";
@@ -140,7 +145,7 @@ function PackagesTable({
     onError(null);
     selected.forEach((pack) =>
       registerPackage(client, repoName(), pack, platforms(), type).catch((err: unknown) =>
-        onError(ConnectError.from(err).message),
+        onError(displayError(err)),
       ),
     );
     clearSelection();
@@ -150,7 +155,7 @@ function PackagesTable({
     onError(null);
     selected.forEach((pack) =>
       unregisterPackage(client, repoName(), pack, platforms(), type).catch((err: unknown) =>
-        onError(ConnectError.from(err).message),
+        onError(displayError(err)),
       ),
     );
     clearSelection();
@@ -161,11 +166,11 @@ function PackagesTable({
     selectedEntries.forEach((pack) => {
       if (pack.published) {
         unregisterPackage(client, repoName(), pack.name, platforms(), type).catch((err: unknown) =>
-          onError(ConnectError.from(err).message),
+          onError(displayError(err)),
         );
       }
       fileToDelete(client, pack.name, platforms(), type).catch((err: unknown) =>
-        onError(ConnectError.from(err).message),
+        onError(displayError(err)),
       );
     });
     clearSelection();
@@ -286,12 +291,13 @@ function PackagesTable({
       <Divider />
 
       <TablePagination
-        rowsPerPageOptions={[5, 10, 25]}
+        sx={paginationStyles}
+        rowsPerPageOptions={isMobile ? [] : [5, 10, 25]}
         component="div"
         count={listPackages.length}
         rowsPerPage={perPage}
         page={page}
-        labelRowsPerPage={isMobile ? "" : "Per page"}
+        labelRowsPerPage="Per page"
         onPageChange={(_, p) => setPage(p)}
         onRowsPerPageChange={(e) => {
           setPerPage(parseInt(e.target.value, 10));

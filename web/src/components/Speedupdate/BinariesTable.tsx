@@ -1,7 +1,12 @@
 import { useState, useMemo } from "react";
 import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { SectionCard, SectionLabel, MonoCell } from "components/Speedupdate/tableStyles";
+import {
+  SectionCard,
+  SectionLabel,
+  MonoCell,
+  paginationStyles,
+} from "components/Speedupdate/tableStyles";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -28,7 +33,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import BuildIcon from "@mui/icons-material/Build";
 import FolderIcon from "@mui/icons-material/Folder";
 import InboxIcon from "@mui/icons-material/Inbox";
-import { ConnectError } from "@connectrpc/connect";
+import { displayError } from "utils/displayError";
 import { Platforms } from "gen/speedupdate_pb";
 import { build, fileToDelete, type BuildOutputChunk } from "utils/speedupdaterpc";
 import { PLATFORMS, type PlatformKey, type RepoType } from "utils/platforms";
@@ -241,7 +246,7 @@ function BinariesTable({
 
     selected.forEach((bin) =>
       fileToDelete(client, bin, platforms, type).catch((err: unknown) =>
-        onError(ConnectError.from(err).message),
+        onError(displayError(err)),
       ),
     );
     setSelected(new Set());
@@ -288,7 +293,7 @@ function BinariesTable({
         })
         .catch((err: unknown) => {
           console.error("build error:", err);
-          setBuildError(ConnectError.from(err).message);
+          setBuildError(displayError(err));
         });
 
     void readNext();
@@ -397,12 +402,13 @@ function BinariesTable({
         <Divider />
 
         <TablePagination
-          rowsPerPageOptions={[5, 10, 25]}
+          sx={paginationStyles}
+          rowsPerPageOptions={isMobile ? [] : [5, 10, 25]}
           component="div"
           count={availableBinaries.length}
           rowsPerPage={perPage}
           page={page}
-          labelRowsPerPage={isMobile ? "" : "Per page"}
+          labelRowsPerPage="Per page"
           onPageChange={(_, p) => setPage(p)}
           onRowsPerPageChange={(e) => {
             setPerPage(parseInt(e.target.value, 10));

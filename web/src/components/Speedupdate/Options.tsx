@@ -162,7 +162,7 @@ function SpeedupdateOptions({
       </Grid>
 
       {error && (
-        <Alert severity="error" sx={{ mt: 2 }} onClose={() => setError(null)}>
+        <Alert severity="error" sx={{ mt: 2, overflowWrap: "anywhere", flexWrap: "wrap" }}>
           {error}
         </Alert>
       )}

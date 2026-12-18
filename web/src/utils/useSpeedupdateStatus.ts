@@ -13,6 +13,7 @@ import { create } from "@bufbuild/protobuf";
 import { status } from "utils/speedupdaterpc";
 import { SpeedupdateRPC } from "context/Speedupdate";
 import { type PlatformKey, type RepoType } from "utils/platforms";
+import { displayError, isConnectionError } from "utils/displayError";
 
 interface SpeedupdateStatus {
   currentRepo: Map<string, PlatformKey[]>;
@@ -30,9 +31,11 @@ interface SpeedupdateStatus {
   setUploadPath: (path: string) => void;
   error: string | null;
   setError: (err: string | null) => void;
+  reconnecting: number | null;
 }
 
 const SSE_MAX_RETRIES = 3;
+const STATUS_RETRY_DELAYS = [1000, 2000, 4000];
 
 export function useSpeedupdateStatus(
   binaryType: RepoType,
@@ -58,8 +61,8 @@ export function useSpeedupdateStatus(
   const [uploadPath, setUploadPath] = useState<string>("");
   const debouncedBuildPath = useDebounce(buildPath, 500);
   const debouncedUploadPath = useDebounce(uploadPath, 500);
-  const [statusAlreadyStarted, setStatusAlreadyStarted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reconnecting, setReconnecting] = useState<number | null>(null);
 
   const readerRef = useRef<ReadableStreamDefaultReader | null>(null);
   const eventSourceRef = useRef<EventSource | null>(null);
@@ -67,9 +70,12 @@ export function useSpeedupdateStatus(
   const sseRetriesRef = useRef(0);
 
   useEffect(() => {
+    let active = true;
     stoppedRef.current = false;
 
-    if (currentRepo.size === 0 || statusAlreadyStarted) return;
+    if (currentRepo.size === 0) return;
+
+    setError(null);
 
     const current = currentRepo.keys().next().value as string;
 
@@ -78,33 +84,53 @@ export function useSpeedupdateStatus(
       uploadPath: debouncedUploadPath || "binaries",
     });
 
-    status(speedupdateClient, current, platformsEnum, binaryType, opt).then((value) => {
-      if (stoppedRef.current) {
-        value.cancel();
-        return;
-      }
-      const reader = value.getReader();
-      readerRef.current = reader;
-      setStatusAlreadyStarted(true);
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let sseTimer: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
+    setReconnecting(null);
 
-      async function readStream() {
-        let result;
-        while (!(result = await reader.read()).done) {
+    async function connectStatus() {
+      let connectedAt: number | null = null;
+      try {
+        const value = await status(speedupdateClient, current, platformsEnum, binaryType, opt);
+        if (!active) {
+          void value.cancel().catch(() => {});
+          return;
+        }
+        const reader = value.getReader();
+        readerRef.current = reader;
+        while (active) {
+          const result = await reader.read();
+          if (!active) return;
+          if (result.done) throw new Error("Connection closed");
+          connectedAt ??= Date.now();
+          setReconnecting(null);
           setListVersions(result.value.versions);
           setListPackages(result.value.packages);
           setAvailableBinaries(result.value.binaries);
           setCurrentVer(result.value.currentVersion);
           setSize(result.value.size);
         }
+      } catch (err: unknown) {
+        if (!active) return;
+        // A sustained connection starts a fresh retry sequence.
+        if (connectedAt !== null && Date.now() - connectedAt >= 10000) failures = 0;
+        if (isConnectionError(err) && failures < STATUS_RETRY_DELAYS.length) {
+          const delay = STATUS_RETRY_DELAYS[failures];
+          failures += 1;
+          setReconnecting(failures);
+          retryTimer = setTimeout(() => void connectStatus(), delay);
+        } else {
+          setReconnecting(null);
+          setError(displayError(err));
+        }
       }
-      readStream().catch((err: unknown) => {
-        if (err instanceof Error && err.name === "AbortError") return;
-        setError(JSON.stringify(err));
-      });
-    });
+    }
+
+    void connectStatus();
 
     function openSSE(repoName: string) {
-      if (stoppedRef.current) return;
+      if (!active || stoppedRef.current) return;
 
       const es = new EventSource(
         `https://repo.marlin-atlas.ts.net/${repoName}/${binaryType}/progression`,
@@ -119,13 +145,14 @@ export function useSpeedupdateStatus(
       es.onerror = () => {
         es.close();
         eventSourceRef.current = null;
-        if (stoppedRef.current) return;
+        if (!active || stoppedRef.current) return;
         if (sseRetriesRef.current < SSE_MAX_RETRIES) {
           sseRetriesRef.current += 1;
           const delay = 2000 * sseRetriesRef.current;
-          setTimeout(() => openSSE(repoName), delay);
+          sseTimer = setTimeout(() => openSSE(repoName), delay);
+        } else {
+          setError(displayError(new Error("Connection closed")));
         }
-        // silently give up after max retries — progression is non-critical
       };
     }
 
@@ -133,14 +160,23 @@ export function useSpeedupdateStatus(
     openSSE(current);
 
     return () => {
+      active = false;
+      if (retryTimer !== undefined) clearTimeout(retryTimer);
+      if (sseTimer !== undefined) clearTimeout(sseTimer);
       stoppedRef.current = true;
-      setStatusAlreadyStarted(false);
       readerRef.current?.cancel().catch(() => {});
       readerRef.current = null;
       eventSourceRef.current?.close();
       eventSourceRef.current = null;
     };
-  }, [currentRepo, debouncedBuildPath, debouncedUploadPath]);
+  }, [
+    currentRepo,
+    debouncedBuildPath,
+    debouncedUploadPath,
+    binaryType,
+    platformsEnum,
+    speedupdateClient,
+  ]);
 
   return {
     currentRepo,
@@ -158,5 +194,6 @@ export function useSpeedupdateStatus(
     setUploadPath,
     error,
     setError,
+    reconnecting,
   };
 }

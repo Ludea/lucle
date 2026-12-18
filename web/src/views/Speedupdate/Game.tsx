@@ -3,7 +3,10 @@ import { useLocation } from "react-router";
 import Button from "@mui/material/Button";
 import Box from "@mui/material/Box";
 import LinearProgress from "@mui/material/LinearProgress";
-import Grid from "@mui/material/Grid";
+import Stack from "@mui/material/Stack";
+import Paper from "@mui/material/Paper";
+import Alert from "@mui/material/Alert";
+import Typography from "@mui/material/Typography";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import FormControl from "@mui/material/FormControl";
@@ -12,6 +15,7 @@ import { DropzoneArea } from "mui2-file-dropzone";
 import { Platforms } from "gen/speedupdate_pb";
 
 import SpeedupdateTables from "components/Speedupdate/SpeedupdateTables";
+import { displayError } from "utils/displayError";
 
 function Game() {
   const location = useLocation();
@@ -20,6 +24,7 @@ function Game() {
   const [uploadProgression, setUploadProgression] = useState<number | null>(null);
   const [uploadBinariesHost, setUploadBinariesHost] = useState(0);
   const [files, setFiles] = useState<File[]>([]);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [currentRepo] = useState<Map<string, string[]>>(
     (() => {
       const saved = localStorage.getItem("current_repo");
@@ -32,6 +37,8 @@ function Game() {
   );
 
   const uploadFile = () => {
+    setUploadError(null);
+    setUploadProgression(0);
     const platforms: Record<number, string> = {
       0: "win64",
       1: "macos_x64_86",
@@ -61,9 +68,15 @@ function Game() {
       `https://repo.marlin-atlas.ts.net/${current_repo}/binaries/${platforms[uploadBinariesHost]}`,
       { method: "POST", body: formData },
     )
-      .then(() => setFiles([]))
-      .catch(() => {
+      .then((response) => {
+        if (!response.ok) throw new Error(`Upload failed (${response.status}). Please try again.`);
         setFiles([]);
+        setUploadProgression(null);
+        setKey((prev) => prev + 1);
+        eventSource.close();
+      })
+      .catch((error: unknown) => {
+        setUploadError(displayError(error));
         eventSource.close();
         setUploadProgression(null);
       });
@@ -72,39 +85,49 @@ function Game() {
   if (currentRepo.size === 0) return null;
 
   return (
-    <Box sx={{ width: "100%" }}>
+    <Stack spacing={2} sx={{ width: "100%", minWidth: 0 }}>
       <SpeedupdateTables binaryType="game" platforms={platforms} onError={() => {}} />
-      Upload Binaries
-      <FormControl variant="standard" sx={{ m: 1, minWidth: 120 }}>
-        <InputLabel id="hosts">Hosts</InputLabel>
-        <Select
-          labelId="hosts"
-          value={uploadBinariesHost}
-          onChange={(e) => setUploadBinariesHost(Number(e.target.value))}
-          label="Hosts"
-        >
-          <MenuItem value={0}>Win64</MenuItem>
-          <MenuItem value={1}>Macos x86_64</MenuItem>
-          <MenuItem value={2}>Macos aarch64</MenuItem>
-          <MenuItem value={3}>Linux</MenuItem>
-        </Select>
-      </FormControl>
-      <DropzoneArea key={key} onChange={(newFiles) => setFiles(newFiles)} />
-      <Grid container sx={{ alignItems: "center" }}>
-        <Grid size={9}>
-          {uploadProgression !== null && (
-            <LinearProgress variant="determinate" value={uploadProgression} />
+      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, minWidth: 0 }}>
+        <Stack spacing={2}>
+          <Typography variant="h6">Upload binaries</Typography>
+          {uploadError && (
+            <Alert severity="error" onClose={() => setUploadError(null)}>
+              {uploadError}
+            </Alert>
           )}
-        </Grid>
-        <Grid size={1}>
-          {uploadProgression === null && (
-            <Button color="primary" onClick={uploadFile}>
-              Submit
-            </Button>
-          )}
-        </Grid>
-      </Grid>
-    </Box>
+          <FormControl variant="standard" sx={{ width: { xs: "100%", sm: 180 } }}>
+            <InputLabel id="hosts">Hosts</InputLabel>
+            <Select
+              labelId="hosts"
+              value={uploadBinariesHost}
+              onChange={(e) => setUploadBinariesHost(Number(e.target.value))}
+              label="Hosts"
+            >
+              <MenuItem value={0}>Win64</MenuItem>
+              <MenuItem value={1}>Macos x86_64</MenuItem>
+              <MenuItem value={2}>Macos aarch64</MenuItem>
+              <MenuItem value={3}>Linux</MenuItem>
+            </Select>
+          </FormControl>
+          <DropzoneArea key={key} onChange={(newFiles) => setFiles(newFiles)} />
+          <Box sx={{ width: "100%" }}>
+            {uploadProgression !== null && (
+              <LinearProgress variant="determinate" value={uploadProgression} />
+            )}
+            {uploadProgression === null && (
+              <Button
+                variant="contained"
+                fullWidth
+                disabled={files.length === 0}
+                onClick={uploadFile}
+              >
+                Submit
+              </Button>
+            )}
+          </Box>
+        </Stack>
+      </Paper>
+    </Stack>
   );
 }
 

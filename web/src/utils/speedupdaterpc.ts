@@ -172,6 +172,7 @@ export function status(
   type: RepoType,
   opt: any,
 ) {
+  const abortController = new AbortController();
   return Promise.resolve(
     new ReadableStream({
       start(controller) {
@@ -182,7 +183,7 @@ export function status(
             platforms,
             options: opt,
           },
-          { headers },
+          { headers, signal: abortController.signal },
         );
 
         const iterator = call[Symbol.asyncIterator]();
@@ -191,6 +192,7 @@ export function status(
           iterator
             .next()
             .then((result: any) => {
+              if (abortController.signal.aborted) return;
               if (result.done) {
                 controller.close();
                 return;
@@ -227,9 +229,14 @@ export function status(
 
               return readNext();
             })
-            .catch((error: unknown) => controller.error(error));
+            .catch((error: unknown) => {
+              if (!abortController.signal.aborted) controller.error(error);
+            });
 
         return readNext();
+      },
+      cancel() {
+        abortController.abort();
       },
     }),
   );

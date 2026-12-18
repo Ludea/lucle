@@ -1,7 +1,12 @@
 import { useState, useMemo } from "react";
 import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { SectionCard, SectionLabel, MonoCell } from "components/Speedupdate/tableStyles";
+import {
+  SectionCard,
+  SectionLabel,
+  MonoCell,
+  paginationStyles,
+} from "components/Speedupdate/tableStyles";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -24,7 +29,7 @@ import AddIcon from "@mui/icons-material/Add";
 import HistoryIcon from "@mui/icons-material/History";
 import InboxIcon from "@mui/icons-material/Inbox";
 import TagIcon from "@mui/icons-material/Tag";
-import { ConnectError } from "@connectrpc/connect";
+import { displayError } from "utils/displayError";
 import { Platforms, Versions } from "gen/speedupdate_pb";
 import { setCurrentVersion, registerVersion, unregisterVersion } from "utils/speedupdaterpc";
 import { PLATFORMS, type PlatformKey, type RepoType } from "utils/platforms";
@@ -126,7 +131,7 @@ function VersionsTable({
     onError(null);
     setCurrentVersion(client, repoName(), revision, platforms(), type)
       .then(() => clearSelection())
-      .catch((err: unknown) => onError(ConnectError.from(err).message));
+      .catch((err: unknown) => onError(displayError(err)));
   };
 
   const handleDelete = () => {
@@ -134,7 +139,7 @@ function VersionsTable({
     selected.forEach((revision) =>
       unregisterVersion(client, repoName(), revision, platforms(), type)
         .then(() => clearSelection())
-        .catch((err: unknown) => onError(ConnectError.from(err).message)),
+        .catch((err: unknown) => onError(displayError(err))),
     );
   };
 
@@ -149,7 +154,7 @@ function VersionsTable({
       newDescription.trim(),
       platforms(),
       type,
-    ).catch((err: unknown) => onError(ConnectError.from(err).message));
+    ).catch((err: unknown) => onError(displayError(err)));
     setNewVersion("");
     setNewDescription("");
   };
@@ -332,12 +337,13 @@ function VersionsTable({
       <Divider />
 
       <TablePagination
-        rowsPerPageOptions={[5, 10, 25]}
+        sx={paginationStyles}
+        rowsPerPageOptions={isMobile ? [] : [5, 10, 25]}
         component="div"
         count={listVersions.length}
         rowsPerPage={perPage}
         page={page}
-        labelRowsPerPage={isMobile ? "" : "Per page"}
+        labelRowsPerPage="Per page"
         onPageChange={(_, p) => setPage(p)}
         onRowsPerPageChange={(e) => {
           setPerPage(parseInt(e.target.value, 10));
