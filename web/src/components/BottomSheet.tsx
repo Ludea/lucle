@@ -31,8 +31,8 @@ interface BottomSheetProps {
 }
 
 export default function BottomSheet({ open, onClose }: BottomSheetProps) {
-  const { mode, setMode } = useColorScheme();
-  const isDark = mode === "dark";
+  const { mode, systemMode, setMode } = useColorScheme();
+  const isDark = (mode === "system" ? systemMode : mode) === "dark";
 
   const toggleMode = () => {
     setMode(isDark ? "light" : "dark");

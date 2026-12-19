@@ -112,7 +112,10 @@ function Stepper({ step }: { step: Step }) {
                   flex: 1,
                   height: 2,
                   borderRadius: 1,
-                  bgcolor: current > i ? "success.main" : theme.palette.action.disabledBackground,
+                  bgcolor:
+                    current > i
+                      ? "success.main"
+                      : (theme.vars || theme).palette.action.disabledBackground,
                   transition: "background-color 0.3s",
                 })}
               />
@@ -155,8 +158,8 @@ function OrderSummary({
   return (
     <Box
       sx={(theme) => ({
-        bgcolor: theme.palette.action.hover,
-        border: `1px solid ${theme.palette.divider}`,
+        bgcolor: (theme.vars || theme).palette.action.hover,
+        border: `1px solid ${(theme.vars || theme).palette.divider}`,
         borderRadius: 2,
         p: 2,
       })}
@@ -167,8 +170,8 @@ function OrderSummary({
             width: 36,
             height: 36,
             fontSize: "1.1rem",
-            bgcolor: theme.palette.background.paper,
-            border: `1px solid ${theme.palette.divider}`,
+            bgcolor: (theme.vars || theme).palette.background.paper,
+            border: `1px solid ${(theme.vars || theme).palette.divider}`,
           })}
         >
           {plugin.icon}
@@ -459,7 +462,7 @@ function StepPayment({
       {/* Card form */}
       <Box
         sx={(theme) => ({
-          border: `1px solid ${theme.palette.divider}`,
+          border: `1px solid ${(theme.vars || theme).palette.divider}`,
           borderRadius: 2,
           p: 2,
         })}
@@ -609,8 +612,8 @@ function StepSuccess({ plugin, onClose }: { plugin: CheckoutPlugin; onClose: () 
               width: 64,
               height: 64,
               fontSize: "2rem",
-              bgcolor: theme.palette.action.hover,
-              border: `2px solid ${theme.palette.success.main}`,
+              bgcolor: (theme.vars || theme).palette.action.hover,
+              border: `2px solid ${(theme.vars || theme).palette.success.main}`,
             })}
           >
             {plugin.icon}
@@ -622,7 +625,7 @@ function StepSuccess({ plugin, onClose }: { plugin: CheckoutPlugin; onClose: () 
               right: -4,
               fontSize: 24,
               color: "success.main",
-              bgcolor: theme.palette.background.paper,
+              bgcolor: (theme.vars || theme).palette.background.paper,
               borderRadius: "50%",
             })}
           />
@@ -639,8 +642,8 @@ function StepSuccess({ plugin, onClose }: { plugin: CheckoutPlugin; onClose: () 
 
         <Box
           sx={(theme) => ({
-            bgcolor: theme.palette.success.main + "12",
-            border: `1px solid ${theme.palette.success.main}44`,
+            bgcolor: `color-mix(in srgb, ${(theme.vars || theme).palette.success.main} 7%, transparent)`,
+            border: `1px solid color-mix(in srgb, ${(theme.vars || theme).palette.success.main} 27%, transparent)`,
             borderRadius: 2,
             px: 3,
             py: 1.5,
@@ -701,7 +704,7 @@ export default function CheckoutDialog({ open, plugin, onClose, onSuccess }: Pro
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          borderBottom: `1px solid ${theme.palette.divider}`,
+          borderBottom: `1px solid ${(theme.vars || theme).palette.divider}`,
         })}
       >
         <Stack direction="row" sx={{ alignItems: "center" }} spacing={1}>

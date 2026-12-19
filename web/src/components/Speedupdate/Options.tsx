@@ -23,8 +23,8 @@ function formatSize(total: number): string {
 }
 
 const SectionCard = styled(Box)(({ theme }) => ({
-  backgroundColor: theme.palette.background.paper,
-  border: `1px solid ${theme.palette.divider}`,
+  backgroundColor: (theme.vars || theme).palette.background.paper,
+  border: `1px solid ${(theme.vars || theme).palette.divider}`,
   borderRadius: `calc(${theme.shape.borderRadius}px * 2)`,
   padding: theme.spacing(2.5),
   width: "100%",
@@ -37,15 +37,15 @@ const SectionLabel = styled(Typography)(({ theme }) => ({
   fontWeight: 700,
   letterSpacing: "0.12em",
   textTransform: "uppercase",
-  color: theme.palette.primary.main,
+  color: (theme.vars || theme).palette.primary.main,
   marginBottom: theme.spacing(2),
 }));
 
 const StatRow = styled(Stack)(({ theme }) => ({
   padding: theme.spacing(1, 1.5),
   borderRadius: theme.shape.borderRadius,
-  backgroundColor: theme.palette.action.hover,
-  border: `1px solid ${theme.palette.divider}`,
+  backgroundColor: (theme.vars || theme).palette.action.hover,
+  border: `1px solid ${(theme.vars || theme).palette.divider}`,
 }));
 
 interface SpeedupdateOptionsProps {

@@ -73,8 +73,8 @@ function BinaryCard({
         bgcolor: selected
           ? `rgba(${theme.vars?.palette.primary.mainChannel ?? "99,102,241"} / 0.06)`
           : "transparent",
-        "&:hover": { bgcolor: theme.palette.action.hover },
-        borderBottom: `1px solid ${theme.palette.divider}`,
+        "&:hover": { bgcolor: (theme.vars || theme).palette.action.hover },
+        borderBottom: `1px solid ${(theme.vars || theme).palette.divider}`,
       })}
     >
       <Checkbox size="small" color="primary" checked={selected} sx={{ p: 0 }} />

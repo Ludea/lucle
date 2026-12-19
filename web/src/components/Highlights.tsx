@@ -15,7 +15,7 @@ function Highlights() {
     {
       tag: "Plugin architecture",
       title: "Extend anything",
-      accent: theme.palette.primary.main,
+      accent: (theme.vars || theme).palette.primary.main,
       body: "Sparus exposes both its frontend shell and its Rust backend as plugin surfaces. Ship a new game mode, a custom update screen, or a backend service — without touching the core launcher. WASM on the server side, Module Federation on the client.",
     },
     {
@@ -27,7 +27,7 @@ function Highlights() {
     {
       tag: "Version control",
       title: "Ship updates, not headaches",
-      accent: theme.palette.success.main,
+      accent: (theme.vars || theme).palette.success.main,
       body: "Independent version tracks for the launcher and the game, delta patch delivery, and rollback support built in. Players get the right version, every time, with minimal download size.",
     },
   ];

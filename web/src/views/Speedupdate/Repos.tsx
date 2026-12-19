@@ -55,8 +55,8 @@ interface AuthContextValue {
 // ─── Styled ───────────────────────────────────────────────────────────────────
 
 const SectionCard = styled(Box)(({ theme }) => ({
-  backgroundColor: theme.palette.background.paper,
-  border: `1px solid ${theme.palette.divider}`,
+  backgroundColor: (theme.vars || theme).palette.background.paper,
+  border: `1px solid ${(theme.vars || theme).palette.divider}`,
   borderRadius: `calc(${theme.shape.borderRadius} * 2)`,
   padding: theme.spacing(2),
   [theme.breakpoints.up("sm")]: { padding: theme.spacing(3) },
@@ -68,7 +68,7 @@ const SectionLabel = styled(Typography)(({ theme }) => ({
   fontWeight: 700,
   letterSpacing: "0.12em",
   textTransform: "uppercase",
-  color: theme.palette.primary.main,
+  color: (theme.vars || theme).palette.primary.main,
   marginBottom: theme.spacing(2.5),
 }));
 
@@ -77,7 +77,7 @@ const RepoRow = styled(Box)(({ theme }) => ({
   flexDirection: "column",
   gap: theme.spacing(1),
   padding: theme.spacing(1.5, 0),
-  borderBottom: `1px solid ${theme.palette.divider}`,
+  borderBottom: `1px solid ${(theme.vars || theme).palette.divider}`,
   "&:last-child": { borderBottom: "none" },
   [theme.breakpoints.up("sm")]: {
     flexDirection: "row",
@@ -487,7 +487,7 @@ function ListRepo() {
                     onClick={() => setDeleteRepo_(repo_name)}
                     sx={(theme) => ({
                       color: "error.main",
-                      border: `1px solid ${theme.palette.error.main}33`,
+                      border: `1px solid color-mix(in srgb, ${(theme.vars || theme).palette.error.main} 20%, transparent)`,
                       borderRadius: 1.5,
                       p: 0.5,
                       "&:hover": {

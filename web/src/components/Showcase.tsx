@@ -57,7 +57,7 @@ function Showcase() {
           width: "100%",
           aspectRatio: "16/9",
           bgcolor: "background.paper",
-          border: `1px solid ${theme.palette.divider}`,
+          border: `1px solid ${(theme.vars || theme).palette.divider}`,
           borderRadius: 2,
           display: "flex",
           flexDirection: "column",
@@ -75,7 +75,7 @@ function Showcase() {
           sx={{
             position: "absolute",
             inset: 0,
-            backgroundImage: `linear-gradient(${theme.palette.divider} 1px, transparent 1px), linear-gradient(90deg, ${theme.palette.divider} 1px, transparent 1px)`,
+            backgroundImage: `linear-gradient(${(theme.vars || theme).palette.divider} 1px, transparent 1px), linear-gradient(90deg, ${(theme.vars || theme).palette.divider} 1px, transparent 1px)`,
             backgroundSize: "40px 40px",
             opacity: 0.4,
           }}

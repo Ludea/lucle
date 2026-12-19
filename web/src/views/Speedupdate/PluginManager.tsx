@@ -538,8 +538,8 @@ export default function PluginManager() {
               width: 30,
               height: 30,
               fontSize: "0.95rem",
-              bgcolor: theme.palette.action.hover,
-              border: `1px solid ${theme.palette.divider}`,
+              bgcolor: (theme.vars || theme).palette.action.hover,
+              border: `1px solid ${(theme.vars || theme).palette.divider}`,
               flexShrink: 0,
             })}
           >
@@ -720,7 +720,7 @@ export default function PluginManager() {
 
       <Box
         sx={(theme) => ({
-          border: `1px solid ${theme.palette.divider}`,
+          border: `1px solid ${(theme.vars || theme).palette.divider}`,
           borderRadius: 2,
           overflow: "hidden",
         })}
@@ -743,17 +743,17 @@ export default function PluginManager() {
           sx={(theme) => ({
             border: "none",
             "& .MuiDataGrid-columnHeaders": {
-              bgcolor: theme.palette.action.hover,
-              borderBottom: `1px solid ${theme.palette.divider}`,
+              bgcolor: (theme.vars || theme).palette.action.hover,
+              borderBottom: `1px solid ${(theme.vars || theme).palette.divider}`,
             },
-            "& .MuiDataGrid-row:hover": { bgcolor: theme.palette.action.hover },
+            "& .MuiDataGrid-row:hover": { bgcolor: (theme.vars || theme).palette.action.hover },
             "& .MuiDataGrid-cell": {
-              borderColor: theme.palette.divider,
+              borderColor: (theme.vars || theme).palette.divider,
               display: "flex",
               alignItems: "center",
             },
             "& .MuiDataGrid-footerContainer": {
-              borderTop: `1px solid ${theme.palette.divider}`,
+              borderTop: `1px solid ${(theme.vars || theme).palette.divider}`,
             },
           })}
         />

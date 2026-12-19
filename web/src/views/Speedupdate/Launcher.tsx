@@ -58,7 +58,7 @@ const SectionLabel = styled(Typography)(({ theme }) => ({
   fontWeight: 700,
   letterSpacing: "0.12em",
   textTransform: "uppercase",
-  color: theme.palette.primary.main,
+  color: (theme.vars || theme).palette.primary.main,
   marginBottom: theme.spacing(2.5),
 }));
 

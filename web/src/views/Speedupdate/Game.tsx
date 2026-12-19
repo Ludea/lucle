@@ -109,7 +109,19 @@ function Game() {
               <MenuItem value={3}>Linux</MenuItem>
             </Select>
           </FormControl>
-          <DropzoneArea key={key} onChange={(newFiles) => setFiles(newFiles)} />
+          <Box
+            sx={{
+              "& .MuiPaper-root": {
+                bgcolor: "background.default",
+                color: "text.primary",
+                borderColor: "divider",
+                backgroundImage: "none",
+              },
+              "& .MuiTypography-root": { color: "text.secondary" },
+            }}
+          >
+            <DropzoneArea key={key} onChange={(newFiles) => setFiles(newFiles)} />
+          </Box>
           <Box sx={{ width: "100%" }}>
             {uploadProgression !== null && (
               <LinearProgress variant="determinate" value={uploadProgression} />

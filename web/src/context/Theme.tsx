@@ -161,7 +161,7 @@ export function buildTheme(api: ApiTheme) {
       MuiCard: {
         styleOverrides: {
           root: ({ theme }) => ({
-            border: `1px solid ${theme.palette.divider}`,
+            border: `1px solid ${(theme.vars || theme).palette.divider}`,
             backgroundImage: "none",
           }),
         },
@@ -180,7 +180,7 @@ export function buildTheme(api: ApiTheme) {
         styleOverrides: {
           paper: ({ theme }) => ({
             borderRadius: `${borderRadius * 2.5}px ${borderRadius * 2.5}px 0 0`,
-            background: theme.palette.background.paper,
+            background: (theme.vars || theme).palette.background.paper,
           }),
         },
       },

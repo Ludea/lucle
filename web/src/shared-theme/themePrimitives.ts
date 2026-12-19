@@ -249,7 +249,7 @@ export const colorSchemes = {
     palette: {
       primary: {
         light: brand[200],
-        main: brand[400],
+        main: brand[500],
         dark: brand[700],
         contrastText: brand[50],
       },
@@ -298,9 +298,9 @@ export const colorSchemes = {
   dark: {
     palette: {
       primary: {
-        contrastText: brand[50],
+        contrastText: gray[900],
         light: brand[300],
-        main: brand[400],
+        main: brand[300],
         dark: brand[700],
       },
       info: {

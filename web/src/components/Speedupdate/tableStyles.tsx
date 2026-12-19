@@ -7,8 +7,8 @@ export const SectionCard = styled(Box)(({ theme }) => ({
   minWidth: 0,
   width: "100%",
   boxSizing: "border-box",
-  backgroundColor: theme.palette.background.paper,
-  border: `1px solid ${theme.palette.divider}`,
+  backgroundColor: (theme.vars || theme).palette.background.paper,
+  border: `1px solid ${(theme.vars || theme).palette.divider}`,
   borderRadius: `calc(${theme.shape.borderRadius}px * 2)`,
   marginBottom: theme.spacing(2),
   overflow: "hidden",
@@ -30,7 +30,7 @@ export const SectionLabel = styled(Typography)(({ theme }) => ({
   fontWeight: 700,
   letterSpacing: "0.12em",
   textTransform: "uppercase",
-  color: theme.palette.primary.main,
+  color: (theme.vars || theme).palette.primary.main,
 }));
 
 export const MonoCell = styled(TableCell)({

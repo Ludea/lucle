@@ -60,7 +60,7 @@ function Hero() {
           <Box
             component="span"
             sx={{
-              background: `linear-gradient(135deg, ${theme.palette.primary.main}, #A78BFF)`,
+              background: `linear-gradient(135deg, ${(theme.vars || theme).palette.primary.main}, #A78BFF)`,
               WebkitBackgroundClip: "text",
               WebkitTextFillColor: "transparent",
             }}

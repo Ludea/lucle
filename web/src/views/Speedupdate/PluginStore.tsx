@@ -243,9 +243,9 @@ function PluginCard({
         transition: "border-color 0.2s, box-shadow 0.2s",
         borderColor: plugin.installed ? "success.dark" : locked ? "warning.dark" : "divider",
         boxShadow: plugin.installed
-          ? `0 0 0 1px ${theme.palette.success.dark}22, 0 2px 12px ${theme.palette.success.dark}18`
+          ? `0 0 0 1px color-mix(in srgb, ${(theme.vars || theme).palette.success.dark} 13%, transparent), 0 2px 12px color-mix(in srgb, ${(theme.vars || theme).palette.success.dark} 9%, transparent)`
           : locked
-            ? `0 0 0 1px ${theme.palette.warning.dark}18`
+            ? `0 0 0 1px color-mix(in srgb, ${(theme.vars || theme).palette.warning.dark} 9%, transparent)`
             : undefined,
         "&:hover": {
           borderColor: plugin.installed ? "success.main" : locked ? "warning.main" : "primary.main",
@@ -258,7 +258,7 @@ function PluginCard({
               left: 0,
               right: 0,
               height: "2px",
-              background: `linear-gradient(90deg, transparent, ${theme.palette.success.main}, transparent)`,
+              background: `linear-gradient(90deg, transparent, ${(theme.vars || theme).palette.success.main}, transparent)`,
               borderRadius: "4px 4px 0 0",
             }
           : undefined,
@@ -279,8 +279,8 @@ function PluginCard({
                 width: 40,
                 height: 40,
                 fontSize: "1.3rem",
-                bgcolor: theme.palette.action.hover,
-                border: `1px solid ${theme.palette.divider}`,
+                bgcolor: (theme.vars || theme).palette.action.hover,
+                border: `1px solid ${(theme.vars || theme).palette.divider}`,
                 filter: locked ? "grayscale(60%)" : undefined,
                 opacity: locked ? 0.8 : 1,
               })}
@@ -300,7 +300,7 @@ function PluginCard({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  border: `1.5px solid ${theme.palette.background.paper}`,
+                  border: `1.5px solid ${(theme.vars || theme).palette.background.paper}`,
                 })}
               >
                 <LockIcon sx={{ fontSize: 9, color: "warning.contrastText" }} />

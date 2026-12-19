@@ -1,4 +1,4 @@
-import { useState, useContext, useMemo, useCallback } from "react";
+import { useState, useContext, useMemo } from "react";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import Tab from "@mui/material/Tab";
@@ -9,7 +9,7 @@ import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
-import { createTheme, ThemeProvider, alpha } from "@mui/material/styles";
+import { createTheme, ThemeProvider, alpha, useColorScheme } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 
 import Signin from "components/Signin";
@@ -175,23 +175,15 @@ export default function Login() {
   const [tab, setTab] = useState("1");
   const [error, setError] = useState<string>("");
   const [successfullSignup, setSuccessfullSignup] = useState<boolean>(false);
-  const [mode, setMode] = useState<Mode>(() => {
-    const saved = localStorage.getItem("colorMode");
-    if (saved === "light" || saved === "dark") return saved;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  });
+  const { mode: selectedMode, systemMode, setMode } = useColorScheme();
+  const mode: Mode =
+    (selectedMode === "system" ? systemMode : selectedMode) === "dark" ? "dark" : "light";
 
   const auth = useAuth();
   const client = useContext(LucleRPC);
   const theme = useMemo(() => buildTheme(mode), [mode]);
 
-  const toggleMode = useCallback(() => {
-    setMode((m) => {
-      const next = m === "dark" ? "light" : "dark";
-      localStorage.setItem("colorMode", next);
-      return next;
-    });
-  }, []);
+  const toggleMode = () => setMode(mode === "dark" ? "light" : "dark");
 
   const handleSignup = (username: string, password: string, email: string) => {
     setError("");

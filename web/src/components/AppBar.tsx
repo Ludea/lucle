@@ -27,15 +27,15 @@ function SparusIcon() {
         width="28"
         height="28"
         rx={theme.shape.borderRadius}
-        fill={theme.palette.primary.dark}
+        fill={(theme.vars || theme).palette.primary.dark}
       />
       <polygon
         points="14,6 22,10 22,18 14,22 6,18 6,10"
         fill="none"
-        stroke={theme.palette.primary.main}
+        stroke={(theme.vars || theme).palette.primary.main}
         strokeWidth="1.5"
       />
-      <circle cx="14" cy="14" r="3" fill={theme.palette.primary.main} />
+      <circle cx="14" cy="14" r="3" fill={(theme.vars || theme).palette.primary.main} />
     </svg>
   );
 }
@@ -53,10 +53,10 @@ const NAV_LINKS = [
 function AppBar() {
   const layout = useLayout();
   const isMobile = useIsMobile();
-  const { mode, setMode } = useColorScheme();
+  const { mode, systemMode, setMode } = useColorScheme();
   const [scrolled, setScrolled] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const isDark = mode === "dark";
+  const isDark = (mode === "system" ? systemMode : mode) === "dark";
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 20);
