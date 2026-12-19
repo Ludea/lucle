@@ -67,6 +67,7 @@ jobs:
             target: "x86_64-pc-windows-msvc"
           
     runs-on: ${{ matrix.platform }}
+    needs: frontend
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
@@ -82,21 +83,7 @@ jobs:
       - name: Build
         run: cargo build --target ${{ matrix.target }} --release
       - name: Run tests
-        run: cargo test
-      - name: Upload artifacts for Macos hosts
-        if: matrix.platform == 'macos-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: lucle_${{ matrix.name }}
-          if-no-files-found: error
-          path: target/${{ matrix.target }}/release/lucle
-      - name: Upload artifacts on Windows host
-        if: matrix.platform == 'windows-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: lucle_${{ matrix.name }}
-          if-no-files-found: error
-          path: target/${{ matrix.target }}/release/lucle.exe
+        run: cargo test     
       - name: add some suffix into release name for Macos
         if: matrix.platform == 'macos-latest'
         run: mv target/${{ matrix.target }}/release/lucle target/${{ matrix.target }}/release/lucle_${{ github.ref_name }}_${{ matrix.name }}
@@ -107,12 +94,12 @@ jobs:
         if: matrix.platform == 'macos-latest'
         uses: softprops/action-gh-release@v3
         with:
-          files: target/${{ matrix.target }}/release/lucle_{{ github.ref_name }}_${{ matrix.name }}
+          files: target/${{ matrix.target }}/release/lucle_${{ github.ref_name }}_${{ matrix.name }}
       - name: Upload Windows artifacts on release page
         if: matrix.platform == 'windows-latest' 
         uses: softprops/action-gh-release@v3
         with:
-          files: target/${{ matrix.target }}/release/lucle_{{ github.ref_name }}_${{ matrix.name }}.exe
+          files: target/${{ matrix.target }}/release/lucle_${{ github.ref_name }}_${{ matrix.name }}.exe
 
   backend_linux_x86_64:
     runs-on: ubuntu-latest
@@ -177,8 +164,8 @@ jobs:
           pattern: lucle_*
       - name: Rename binaries
         run: |
-          mv lucle_{{ github.ref_name }}_linux_x86_64 lucle_amd64
-          mv lucle_{{ github.ref_name }}_linux_aarch64 lucle_arm64
+          mv lucle_${{ github.ref_name }}_linux_x86_64 lucle_amd64
+          mv lucle_${{ github.ref_name }}_linux_aarch64 lucle_arm64
       - uses: actions/download-artifact@v8
         with:
           name: web
