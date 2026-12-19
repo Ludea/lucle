@@ -83,7 +83,21 @@ jobs:
       - name: Build
         run: cargo build --target ${{ matrix.target }} --release
       - name: Run tests
-        run: cargo test     
+        run: cargo test
+      - name: Upload artifacts for Macos hosts
+        if: matrix.platform == 'macos-latest'
+        uses: actions/upload-artifact@v7
+        with:
+          name: lucle_${{ matrix.name }}
+          if-no-files-found: error
+          path: target/${{ matrix.target }}/release/lucle
+      - name: Upload artifacts on Windows host
+        if: matrix.platform == 'windows-latest'
+        uses: actions/upload-artifact@v7
+        with:
+          name: lucle_${{ matrix.name }}
+          if-no-files-found: error
+          path: target/${{ matrix.target }}/release/lucle.exe
       - name: add some suffix into release name for Macos
         if: matrix.platform == 'macos-latest'
         run: mv target/${{ matrix.target }}/release/lucle target/${{ matrix.target }}/release/lucle_${{ github.ref_name }}_${{ matrix.name }}
@@ -164,8 +178,8 @@ jobs:
           pattern: lucle_*
       - name: Rename binaries
         run: |
-          mv lucle_${{ github.ref_name }}_linux_x86_64 lucle_amd64
-          mv lucle_${{ github.ref_name }}_linux_aarch64 lucle_arm64
+          mv lucle_linux_x86_64 lucle_amd64
+          mv lucle_linux_aarch64 lucle_arm64
       - uses: actions/download-artifact@v8
         with:
           name: web
