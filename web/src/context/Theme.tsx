@@ -140,7 +140,6 @@ export function buildTheme(api: ApiTheme) {
         styleOverrides: {
           root: {
             backgroundImage: "none !important",
-            backgroundColor: "transparent !important",
             boxShadow: "none",
           },
         },

@@ -44,7 +44,16 @@ export default function BottomSheet({ open, onClose }: BottomSheetProps) {
       anchor="bottom"
       open={open}
       onClose={onClose}
-      slotProps={{ paper: { sx: { maxHeight: "85vh" } } }}
+      slotProps={{
+        paper: {
+          sx: {
+            maxHeight: "85vh",
+            bgcolor: "background.paper",
+            backgroundImage: "none",
+            color: "text.primary",
+          },
+        },
+      }}
     >
       {/* Handle */}
       <Box
@@ -66,7 +75,7 @@ export default function BottomSheet({ open, onClose }: BottomSheetProps) {
               component="a"
               href={href}
               onClick={onClose}
-              sx={{ py: 1.5, borderRadius: 1 }}
+              sx={{ py: 1.5, borderRadius: 1, color: "text.primary" }}
             >
               <ListItemText
                 primary={label}
@@ -83,6 +92,7 @@ export default function BottomSheet({ open, onClose }: BottomSheetProps) {
           href="/login"
           onClick={onClose}
           variant="outlined"
+          color="inherit"
           fullWidth
           startIcon={<PersonOutlinedIcon />}
           sx={{ py: 1.5 }}

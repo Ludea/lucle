@@ -71,10 +71,8 @@ function AppBar() {
       <MuiAppBar
         position="fixed"
         elevation={0}
-        style={{
-          backgroundColor: scrolled ? "var(--sparus-palette-background-default)" : "transparent",
-        }}
         sx={{
+          bgcolor: scrolled ? "background.default" : "transparent",
           backdropFilter: scrolled ? "blur(12px)" : "none",
           borderBottom: scrolled ? "1px solid" : "1px solid transparent",
           borderColor: scrolled ? "divider" : "transparent",
@@ -109,7 +107,7 @@ function AppBar() {
                   component="a"
                   href={href}
                   color="inherit"
-                  sx={{ color: "text.secondary", fontWeight: 500 }}
+                  sx={{ color: "text.primary", fontWeight: 500 }}
                 >
                   {label}
                 </Button>
@@ -119,7 +117,7 @@ function AppBar() {
                 href="/login"
                 color="inherit"
                 startIcon={<PersonOutlinedIcon fontSize="small" />}
-                sx={{ color: "text.secondary", fontWeight: 500 }}
+                sx={{ color: "text.primary", fontWeight: 500 }}
               >
                 Sign in
               </Button>
