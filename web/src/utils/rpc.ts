@@ -77,6 +77,14 @@ export async function installPlugin(
   return client.install_plugin(req);
 }
 
+export async function updatePlugin(
+  client: any,
+  name: string,
+  version: string,
+): Promise<InstalledPlugin> {
+  return client.update_plugin({ name, version });
+}
+
 export function registerPluginForRepo(
   client: any,
   repositoryName: string,

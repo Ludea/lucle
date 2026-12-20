@@ -12,7 +12,6 @@ import {
   datePickersCustomizations,
 } from "theme/customizations";
 
-
 // Context
 import { LucleRPCProvider } from "context/Luclerpc";
 import { SparusRPCProvider } from "context/Sparus";

@@ -10,8 +10,8 @@ use luclerpc::{
     lucle_server::{Lucle, LucleServer},
     Credentials, Database, DatabaseType, Empty, InstallPluginRequest, InstalledPlugin, ListPlugins,
     ListPluginsResponse, ListUpdateServer, Platforms, RegisterPluginForRepoRequest,
-    RemovePluginRequest, ResetPassword, TogglePluginRequest, UpdateServer, User, UserCreation,
-    Username, WasmPluginReply, WasmPluginRequest,
+    RemovePluginRequest, ResetPassword, TogglePluginRequest, UpdatePluginRequest, UpdateServer,
+    User, UserCreation, Username, WasmPluginReply, WasmPluginRequest,
 };
 use octocrab::Octocrab;
 use semver::Version;
@@ -385,6 +385,20 @@ impl Lucle for LucleApi {
                 let reply = plugin.into();
                 Ok(Response::new(reply))
             }
+            Err(err) => {
+                tracing::error!("{err}");
+                Err(Status::internal(err.to_string()))
+            }
+        }
+    }
+
+    async fn update_plugin(
+        &self,
+        request: Request<UpdatePluginRequest>,
+    ) -> Result<Response<InstalledPlugin>, Status> {
+        let request = request.into_inner();
+        match plugin_db::update_plugin(&request.name, &request.version).await {
+            Ok(plugin) => Ok(Response::new(plugin.into())),
             Err(err) => {
                 tracing::error!("{err}");
                 Err(Status::internal(err.to_string()))

@@ -16,6 +16,7 @@ service Lucle {
   rpc forgot_password              (ResetPassword)       returns (Empty);
   rpc list_plugins                 (Empty)               returns (ListPluginsResponse);
   rpc install_plugin               (InstallPluginRequest) returns (InstalledPlugin);
+  rpc update_plugin                (UpdatePluginRequest)  returns (InstalledPlugin);
   rpc register_plugin_for_repo     (RegisterPluginForRepoRequest) returns (Empty);
   rpc unregister_plugin_for_repo   (RegisterPluginForRepoRequest) returns (Empty);
   rpc toggle_plugin                (TogglePluginRequest) returns (InstalledPlugin);
@@ -123,6 +124,11 @@ message InstallPluginRequest {
   int32           downloads   = 9;
   int32           stars       = 10;
   bool            featured    = 11;
+}
+
+message UpdatePluginRequest {
+  string name = 1;
+  string version = 2;
 }
 
 message RegisterPluginForRepoRequest {
