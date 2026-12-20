@@ -9,12 +9,12 @@ use email_address_parser::EmailAddress;
 use luclerpc::{
     lucle_server::{Lucle, LucleServer},
     Credentials, Database, DatabaseType, Empty, InstallPluginRequest, InstalledPlugin, ListPlugins,
-    ListPluginsResponse, ListUpdateServer, Platforms, RegisterPluginForRepoRequest,
+    ListPluginsResponse, ListUpdateServer, Platforms, PluginVersion, RegisterPluginForRepoRequest,
     RemovePluginRequest, ResetPassword, TogglePluginRequest, UpdatePluginRequest, UpdateServer,
-    User, UserCreation, Username, WasmPluginReply, WasmPluginRequest,
+    User, UserCreation, Username, Version, WasmPluginReply, WasmPluginRequest,
 };
 use octocrab::Octocrab;
-use semver::Version;
+use semver::Version as SemverVersion;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sparus::{
@@ -284,14 +284,15 @@ impl Lucle for LucleApi {
 
     async fn get_plugin_version(
         &self,
-        request: Request<luclerpc::PluginVersionRequest>,
-    ) -> Result<Response<luclerpc::PluginVersion>, Status> {
+        request: Request<PluginVersion>,
+    ) -> Result<Response<Version>, Status> {
         let request = request.into_inner();
         let version = plugin_db::get_plugin_version(&request.plugin_name)
             .await
             .map_err(|err| Status::internal(err.to_string()))?
             .ok_or_else(|| Status::not_found("Plugin not found"))?;
-        Ok(Response::new(luclerpc::PluginVersion { version }))
+        let reply = Version { version };
+        Ok(Response::new(reply))
     }
 
     async fn login(&self, request: Request<Credentials>) -> Result<Response<User>, Status> {
@@ -762,14 +763,14 @@ impl Event for EventRoute {
                 else {
                     continue;
                 };
-                let registered_semver = match Version::parse(&registered_version) {
+                let registered_semver = match SemverVersion::parse(&registered_version) {
                     Ok(v) => v,
                     Err(err) => {
                         tracing::error!("plugin {registered_plugin}: bad registered version {registered_version:?}: {err}");
                         continue;
                     }
                 };
-                let semver_from_client = match Version::parse(version_from_client) {
+                let semver_from_client = match SemverVersion::parse(version_from_client) {
                     Ok(v) => v,
                     Err(err) => {
                         tracing::error!("plugin {registered_plugin}: bad version {version_from_client:?} from client: {err}");
