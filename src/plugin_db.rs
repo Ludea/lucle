@@ -7,7 +7,6 @@ use crate::with_conn;
 use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 use semver::Version;
-use std::collections::HashMap;
 
 pub async fn list_plugins() -> Result<Vec<Plugin>, Error> {
     if let Some(pool) = get_pool() {
@@ -129,30 +128,18 @@ pub async fn remove_plugin(plugin_name: &str) -> Result<(), Error> {
     }
 }
 
-pub async fn get_plugin_version(
-    plugins_name: Vec<String>,
-) -> Result<HashMap<String, String>, Error> {
+pub async fn get_plugin_version(plugin_name: &str) -> Result<Option<String>, Error> {
     if let Some(pool) = get_pool() {
         with_conn!(pool, |mut conn| {
-            match plugins::table
-                .filter(plugins::dsl::name.eq_any(plugins_name))
-                .select(Plugin::as_select())
-                .load(&mut conn)
+            plugins::table
+                .filter(plugins::dsl::name.eq(plugin_name))
+                .select(plugins::dsl::version)
+                .first::<String>(&mut conn)
                 .await
                 .optional()
-            {
-                Ok(Some(plugins)) => {
-                    let plugin_with_version: HashMap<String, String> = plugins
-                        .into_iter()
-                        .map(|plug| (plug.name, plug.version))
-                        .collect();
-                    Ok(plugin_with_version)
-                }
-                Ok(None) => Ok(HashMap::new()),
-                Err(err) => Err(crate::errors::Error::Query(err)),
-            }
+                .map_err(Error::Query)
         })
     } else {
-        Err(crate::errors::Error::GetPool)
+        Err(Error::GetPool)
     }
 }

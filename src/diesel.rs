@@ -1074,10 +1074,10 @@ mod temp_sqlite_verification {
         );
         is_table_created().await.expect("is_table_created");
 
-        let plugins = get_plugin_version(vec!["nonexistent".into()])
+        let version = get_plugin_version("nonexistent")
             .await
             .expect("get_plugin_version");
-        assert!(plugins.is_empty());
+        assert!(version.is_none());
 
         join_update_server("alice".into(), "otherrepo".into())
             .await

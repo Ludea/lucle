@@ -282,6 +282,18 @@ impl Lucle for LucleApi {
         }
     }
 
+    async fn get_plugin_version(
+        &self,
+        request: Request<luclerpc::PluginVersionRequest>,
+    ) -> Result<Response<luclerpc::PluginVersion>, Status> {
+        let request = request.into_inner();
+        let version = plugin_db::get_plugin_version(&request.plugin_name)
+            .await
+            .map_err(|err| Status::internal(err.to_string()))?
+            .ok_or_else(|| Status::not_found("Plugin not found"))?;
+        Ok(Response::new(luclerpc::PluginVersion { version }))
+    }
+
     async fn login(&self, request: Request<Credentials>) -> Result<Response<User>, Status> {
         let inner = request.into_inner();
         let username_or_email = inner.username_or_email;
@@ -736,52 +748,45 @@ impl Event for EventRoute {
                 .cloned()
                 .collect();
 
-            if !common_plugin.is_empty() {
-                match plugin_db::get_plugin_version(common_plugin).await {
-                    Ok(registered_plugin_with_version) => {
-                        for (registered_plugin, registered_version) in
-                            registered_plugin_with_version
-                        {
-                            let Some(version_from_client) =
-                                plugin_list_from_client.get(&registered_plugin)
-                            else {
-                                continue;
-                            };
-                            let registered_semver = match Version::parse(&registered_version) {
-                                Ok(v) => v,
-                                Err(err) => {
-                                    tracing::error!(
-                                        "plugin {registered_plugin}: bad registered version {registered_version:?}: {err}"
-                                    );
-                                    continue;
-                                }
-                            };
-                            let semver_from_client = match Version::parse(version_from_client) {
-                                Ok(v) => v,
-                                Err(err) => {
-                                    tracing::error!(
-                                        "plugin {registered_plugin}: bad version {version_from_client:?} from client: {err}"
-                                    );
-                                    continue;
-                                }
-                            };
-                            if registered_semver.gt(&semver_from_client)
-                                && tx_init
-                                    .send(Ok(MessageFromServer {
-                                        plugin: Some(registered_plugin),
-                                        event_type: EventType::Update.into(),
-                                        repository: None,
-                                    }))
-                                    .await
-                                    .is_err()
-                            {
-                                return;
-                            }
+            for registered_plugin in common_plugin {
+                let registered_version =
+                    match plugin_db::get_plugin_version(&registered_plugin).await {
+                        Ok(Some(version)) => version,
+                        Ok(None) => continue,
+                        Err(err) => {
+                            tracing::error!("unable to read plugin {registered_plugin}: {err}");
+                            continue;
                         }
-                    }
+                    };
+                let Some(version_from_client) = plugin_list_from_client.get(&registered_plugin)
+                else {
+                    continue;
+                };
+                let registered_semver = match Version::parse(&registered_version) {
+                    Ok(v) => v,
                     Err(err) => {
-                        tracing::error!("unable to read registered plugin versions: {err}");
+                        tracing::error!("plugin {registered_plugin}: bad registered version {registered_version:?}: {err}");
+                        continue;
                     }
+                };
+                let semver_from_client = match Version::parse(version_from_client) {
+                    Ok(v) => v,
+                    Err(err) => {
+                        tracing::error!("plugin {registered_plugin}: bad version {version_from_client:?} from client: {err}");
+                        continue;
+                    }
+                };
+                if registered_semver.gt(&semver_from_client)
+                    && tx_init
+                        .send(Ok(MessageFromServer {
+                            plugin: Some(registered_plugin),
+                            event_type: EventType::Update.into(),
+                            repository: None,
+                        }))
+                        .await
+                        .is_err()
+                {
+                    return;
                 }
             }
 

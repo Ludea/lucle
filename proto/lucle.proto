@@ -10,6 +10,7 @@ service Lucle {
   rpc join_update_server           (UpdateServer)        returns (Empty);
   rpc list_update_server_by_user   (Username)            returns (ListUpdateServer);
   rpc list_plugin_by_update_server (UpdateServer)        returns (ListPlugins);
+  rpc get_plugin_version (PluginVersionRequest) returns (PluginVersion);
   rpc delete_repo                  (UpdateServer)        returns (Empty);
   rpc is_database_created          (Empty)               returns (Empty);
   rpc is_default_user_created      (Empty)               returns (Empty);
@@ -152,4 +153,14 @@ message WasmPluginRequest {
 
 message WasmPluginReply {
   string result_json = 1;
+}
+
+message PluginVersionRequest {
+  string path = 1;
+  string plugin_name = 2;
+  optional string username = 3;
+}
+
+message PluginVersion {
+  string version = 1;
 }
