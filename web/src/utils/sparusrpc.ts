@@ -5,9 +5,9 @@ export const send_event = async (
   repository_name?: string,
 ) =>
   client.send_event({
-    event_type: event,
+    eventType: event,
     plugin: plugin_name,
-    repository_name,
+    repository: repository_name,
   });
 
 export const build_custom_launcher = async (
